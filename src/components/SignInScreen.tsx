@@ -1,11 +1,39 @@
-import { ChevronRight, Lock } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Image, Lock } from 'lucide-react';
 import { FormEvent, useRef, useState } from 'react';
+import { HomeBgScene } from '../types/game';
 import {
   generatePinPassword,
   generateUniqueNickname,
   validateNickname,
 } from '../utils/nicknames';
 import { GameSceneBackdrop } from './GameSceneBackdrop';
+
+const HOME_SCENE_KEY = 'hop_and_key_signin_scene_v1';
+
+const HOME_SCENES: { id: Exclude<HomeBgScene, 'none'>; label: string }[] = [
+  { id: 'meadow', label: 'World 1: City' },
+  { id: 'canyon', label: 'World 2: Sunbaked Canyon' },
+  { id: 'frost', label: 'World 3: Frost Cavern' },
+  { id: 'obsidian', label: 'World 4: Obsidian Keep' },
+  { id: 'jungle', label: 'World 5: Emerald Jungle' },
+  { id: 'reef', label: 'World 6: Sunken Reef' },
+  { id: 'citadel', label: 'World 7: Cloud Citadel' },
+  { id: 'void', label: 'World 8: Starlight Void' },
+  { id: 'reactor', label: 'World 9: Cyber Reactor' },
+  { id: 'solar', label: 'World 10: Solar Core' },
+];
+
+function loadInitialScene(): Exclude<HomeBgScene, 'none'> {
+  try {
+    const saved = localStorage.getItem(HOME_SCENE_KEY);
+    if (saved && HOME_SCENES.some((s) => s.id === saved)) {
+      return saved as Exclude<HomeBgScene, 'none'>;
+    }
+  } catch {
+    // Ignore storage errors
+  }
+  return 'meadow';
+}
 
 interface SignInScreenProps {
   savedNicknames: string[];
@@ -20,7 +48,31 @@ export function SignInScreen({
   const [password, setPassword] = useState('');
   const [showGeneratedPw, setShowGeneratedPw] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [bgScene, setBgScene] = useState<Exclude<HomeBgScene, 'none'>>(() => loadInitialScene());
   const pwInputRef = useRef<HTMLInputElement | null>(null);
+
+  const isDarkBg =
+    bgScene === 'frost' ||
+    bgScene === 'obsidian' ||
+    bgScene === 'reef' ||
+    bgScene === 'void' ||
+    bgScene === 'reactor' ||
+    bgScene === 'solar';
+
+  const updateBgScene = (next: Exclude<HomeBgScene, 'none'>) => {
+    setBgScene(next);
+    try {
+      localStorage.setItem(HOME_SCENE_KEY, next);
+    } catch {
+      // Ignore storage errors
+    }
+  };
+
+  const stepBgScene = (delta: -1 | 1) => {
+    const idx = HOME_SCENES.findIndex((s) => s.id === bgScene);
+    const nextIdx = (idx + delta + HOME_SCENES.length) % HOME_SCENES.length;
+    updateBgScene(HOME_SCENES[nextIdx].id);
+  };
 
   const normalizedInput = nickname.trim().replace(/\s+/g, ' ').toLowerCase();
   const isExistingSaved = savedNicknames.some(
@@ -77,28 +129,35 @@ export function SignInScreen({
   };
 
   return (
-    <div className="min-h-dvh bg-orange-100 text-white flex flex-col justify-between items-start px-3 pt-4 pb-1 sm:px-4 sm:pt-6 sm:pb-1.5 relative overflow-hidden">
+    <div
+      className={`min-h-dvh ${
+        isDarkBg ? 'bg-slate-950' : 'bg-orange-100'
+      } text-white flex flex-col justify-between items-start px-3 pt-4 pb-1 sm:px-4 sm:pt-6 sm:pb-1.5 relative overflow-hidden`}
+    >
       <GameSceneBackdrop
-        scene="canyon"
+        scene={bgScene}
         characterId="businessman"
         tintColor="#f8fafc"
         hidePlayer
       />
 
-      {/* Top Graffiti Logo (exact photo cutout without background or bubbles) */}
-      <header className="relative z-10 w-full flex justify-center pt-1 sm:pt-2 pointer-events-none select-none">
-        <img
-          src="/assets/aistudio/hop_and_key_logo.png"
-          alt="HOP AND KEY"
-          className="w-full max-w-3xl h-auto select-none drop-shadow-[0_6px_12px_rgba(15,23,42,0.45)]"
-        />
+      {/* Top Pixel Title */}
+      <header className="relative z-10 w-full flex justify-center pt-3 sm:pt-5 pointer-events-none select-none">
+        <h1
+          className={`font-pixel font-normal text-4xl sm:text-6xl md:text-7xl tracking-normal text-center whitespace-nowrap transition-colors ${
+            isDarkBg ? 'text-white' : 'text-black'
+          }`}
+        >
+          HOP &amp; KEY
+        </h1>
       </header>
 
-      {/* Very Bottom Left Black Square Box */}
-      <form
-        onSubmit={handleSubmit}
-        className="relative z-10 bg-black border border-neutral-800 rounded-none px-2.5 py-2 flex flex-col items-start gap-1.5 text-left max-w-full"
-      >
+      <div className="relative z-10 w-full flex flex-wrap items-end justify-between gap-2">
+        {/* Very Bottom Left Black Square Box */}
+        <form
+          onSubmit={handleSubmit}
+          className="bg-black border border-neutral-800 rounded-none px-2.5 py-2 flex flex-col items-start gap-1.5 text-left max-w-full"
+        >
         {savedNicknames.length > 0 && (
           <div className="flex flex-wrap items-center gap-1">
             <span className="text-[9px] text-neutral-400 mr-0.5">
@@ -214,7 +273,45 @@ export function SignInScreen({
             {showGeneratedPw && !isExistingSaved ? 'generate new' : 'generate one'}
           </button>
         </p>
-      </form>
+        </form>
+
+        {/* Bottom Right Black Square Background Switcher */}
+        <div className="bg-black border border-neutral-800 rounded-none px-2 py-1.5 flex items-center gap-1.5 max-w-full">
+          <Image className="w-3 h-3 text-amber-300 shrink-0" aria-hidden="true" />
+          <label htmlFor="home-bg-select" className="text-[10px] font-semibold text-neutral-300 whitespace-nowrap">
+            BG:
+          </label>
+          <button
+            type="button"
+            onClick={() => stepBgScene(-1)}
+            aria-label="Previous background"
+            className="w-5 h-5 border border-neutral-700 bg-neutral-900 hover:border-amber-400 text-neutral-200 flex items-center justify-center rounded-none cursor-pointer"
+          >
+            <ChevronLeft className="w-3 h-3" />
+          </button>
+          <select
+            id="home-bg-select"
+            value={bgScene}
+            onChange={(e) => updateBgScene(e.target.value as Exclude<HomeBgScene, 'none'>)}
+            aria-label="Choose homepage background"
+            className="h-5 px-1 bg-neutral-900 border border-neutral-700 focus:border-amber-400 text-white text-[10px] rounded-none focus:outline-none cursor-pointer"
+          >
+            {HOME_SCENES.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.label}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            onClick={() => stepBgScene(1)}
+            aria-label="Next background"
+            className="w-5 h-5 border border-neutral-700 bg-neutral-900 hover:border-amber-400 text-neutral-200 flex items-center justify-center rounded-none cursor-pointer"
+          >
+            <ChevronRight className="w-3 h-3" />
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

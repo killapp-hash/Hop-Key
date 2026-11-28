@@ -2,6 +2,7 @@ import {
   Check,
   Image,
   LogOut,
+  Music,
   Palette,
   Play,
   RotateCcw,
@@ -26,6 +27,7 @@ interface TitleScreenProps {
   onToggleHardMode: () => void;
   onToggleUnlockAll: () => void;
   onToggleMute: () => void;
+  onToggleMusic: () => void;
   onChangeBgColor: (color: string) => void;
   onChangeBgScene: (scene: HomeBgScene) => void;
   onChangeBoxColors: (colors: {
@@ -53,6 +55,12 @@ const SCENE_OPTIONS: { id: HomeBgScene; label: string }[] = [
   { id: 'canyon', label: 'Sunbaked Canyon' },
   { id: 'frost', label: 'Frost Cavern' },
   { id: 'obsidian', label: 'Obsidian Keep' },
+  { id: 'jungle', label: 'Emerald Jungle' },
+  { id: 'reef', label: 'Sunken Reef' },
+  { id: 'citadel', label: 'Cloud Citadel' },
+  { id: 'void', label: 'Starlight Void' },
+  { id: 'reactor', label: 'Cyber Reactor' },
+  { id: 'solar', label: 'Solar Core' },
 ];
 
 export function TitleScreen({
@@ -63,6 +71,7 @@ export function TitleScreen({
   onToggleHardMode,
   onToggleUnlockAll,
   onToggleMute,
+  onToggleMusic,
   onChangeBgColor,
   onChangeBgScene,
   onChangeBoxColors,
@@ -74,10 +83,16 @@ export function TitleScreen({
 
   const selectedChar = CHARACTERS[saveData.selectedCharacter] ?? CHARACTERS.businessman;
   const completedCount = Object.values(saveData.levels).filter((l) => l.completed).length;
-  const nextPlayableLevel = Math.min(40, saveData.unlockedLevel);
+  const nextPlayableLevel = Math.min(100, saveData.unlockedLevel);
 
   const hasSceneBg = saveData.homeBgScene !== 'none';
-  const sceneIsDark = saveData.homeBgScene === 'frost' || saveData.homeBgScene === 'obsidian';
+  const sceneIsDark =
+    saveData.homeBgScene === 'frost' ||
+    saveData.homeBgScene === 'obsidian' ||
+    saveData.homeBgScene === 'reef' ||
+    saveData.homeBgScene === 'void' ||
+    saveData.homeBgScene === 'reactor' ||
+    saveData.homeBgScene === 'solar';
 
   const charDark = hasSceneBg ? sceneIsDark : isDarkHex(saveData.charBoxColor);
   const levelDark = hasSceneBg ? sceneIsDark : isDarkHex(saveData.levelBoxColor);
@@ -158,7 +173,7 @@ export function TitleScreen({
           <div className="flex items-center gap-2 text-sm tabular-nums opacity-90">
             <span className="font-semibold">{nickname}</span>
             <span aria-hidden="true">·</span>
-            <span>{completedCount}/40 Cleared</span>
+            <span>{completedCount}/100 Cleared</span>
           </div>
 
           <div className="flex items-center gap-2.5 shrink-0">
@@ -175,6 +190,25 @@ export function TitleScreen({
             >
               <LogOut className="w-3.5 h-3.5" />
               <span>Switch Player</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onToggleMusic}
+              aria-pressed={saveData.musicEnabled}
+              aria-label={saveData.musicEnabled ? 'Turn arcade music off' : 'Turn arcade music on'}
+              className={`h-10 px-3 rounded-lg border flex items-center gap-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                hasSceneBg
+                  ? sceneIsDark
+                    ? 'bg-slate-900/45 border-white/20 text-white hover:bg-slate-900/65'
+                    : 'bg-white/50 border-white/60 text-slate-900 hover:bg-white/75'
+                  : 'border-slate-300 bg-white hover:bg-slate-100 text-slate-700'
+              }`}
+            >
+              <Music className={`w-4 h-4 ${saveData.musicEnabled ? '' : 'opacity-45'}`} />
+              <span className="hidden sm:inline">
+                Music: {saveData.musicEnabled ? 'On' : 'Off'}
+              </span>
             </button>
 
             <button
@@ -356,17 +390,19 @@ export function TitleScreen({
                 <button
                   key={lvl.id}
                   type="button"
-                  disabled={!unlocked}
+                  disabled={!unlocked && !completed}
                   onClick={() => onStartLevel(lvl.id)}
-                  aria-label={`Level ${lvl.id}`}
+                  aria-label={lvl.isBonus ? `Level ${lvl.id} Bonus` : `Level ${lvl.id}`}
                   style={unlocked && !completed ? { backgroundColor: levelTileBg } : undefined}
                   className={`relative h-12 rounded-xl border font-pixel text-base tabular-nums flex items-center justify-center transition-colors ${
-                    unlocked
-                      ? completed
-                        ? levelDark
-                          ? 'bg-emerald-500/30 border-emerald-400 text-emerald-200 hover:bg-emerald-500/40 cursor-pointer'
-                          : 'bg-emerald-400/35 border-emerald-500 text-emerald-950 hover:bg-emerald-400/50 cursor-pointer'
-                        : levelDark
+                    lvl.isBonus && !completed && unlocked ? 'ring-2 ring-amber-400/80' : ''
+                  } ${
+                    completed
+                      ? levelDark
+                        ? 'bg-emerald-500/70 border-emerald-400 text-white hover:bg-emerald-500/85 cursor-pointer'
+                        : 'bg-emerald-500/80 border-emerald-600 text-white hover:bg-emerald-500/90 cursor-pointer'
+                      : unlocked
+                      ? levelDark
                         ? 'border-white/25 text-white hover:border-amber-400 cursor-pointer'
                         : hasSceneBg
                         ? 'border-white/60 text-slate-900 hover:border-amber-500 hover:bg-amber-200/45 cursor-pointer'
@@ -379,6 +415,11 @@ export function TitleScreen({
                   }`}
                 >
                   <span>{lvl.id}</span>
+                  {lvl.isBonus && (
+                    <span className="absolute -bottom-1 px-1 rounded bg-amber-400 text-slate-950 text-[8px] font-bold leading-tight uppercase">
+                      Bonus
+                    </span>
+                  )}
                   {completed && (
                     <Check className="w-3 h-3 absolute top-1 right-1 opacity-80" aria-hidden="true" />
                   )}

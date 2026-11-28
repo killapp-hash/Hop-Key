@@ -1,6 +1,6 @@
 export type CharacterId = 'businessman' | 'mario' | 'luigi' | 'duck';
 
-export type WorldId = 1 | 2 | 3 | 4;
+export type WorldId = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
 
 export type GameState =
   | 'SIGN_IN'
@@ -42,30 +42,55 @@ export interface MovingPlatformDef {
   speed: number; // tiles per second
 }
 
+export interface LaserDef {
+  x: number; // start tile x
+  y: number; // start tile y
+  len: number; // beam length in tiles
+  axis?: 'x' | 'y'; // horizontal (default) or vertical
+  periodSec?: number;
+  onSec?: number;
+  phaseSec?: number;
+}
+
 export interface LevelDef {
-  id: number; // 1..40
+  id: number; // 1..100
   world: WorldId;
   name: string;
   hint?: string;
+  isBonus?: boolean;
   grid: string[]; // 15 rows x 24 cols
   movingPlatforms?: MovingPlatformDef[];
+  lasers?: LaserDef[];
+  springVel?: number;
 }
 
 export interface LevelProgress {
   completed: boolean;
-  coins: number; // 0..3
+  coins: number; // coin score (0..3 normal, higher in bonus level)
   bestTimeMs: number | null;
   hardCompleted?: boolean;
 }
 
-export type HomeBgScene = 'none' | 'meadow' | 'canyon' | 'frost' | 'obsidian';
+export type HomeBgScene =
+  | 'none'
+  | 'meadow'
+  | 'canyon'
+  | 'frost'
+  | 'obsidian'
+  | 'jungle'
+  | 'reef'
+  | 'citadel'
+  | 'void'
+  | 'reactor'
+  | 'solar';
 
 export interface SaveData {
   selectedCharacter: CharacterId;
-  unlockedLevel: number; // 1..40
+  unlockedLevel: number; // 1..100
   unlockAll: boolean;
   hardMode: boolean;
   muted: boolean;
+  musicEnabled: boolean;
   homeBgColor: string;
   homeBgScene: HomeBgScene;
   charBoxColor: string;

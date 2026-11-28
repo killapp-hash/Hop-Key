@@ -1,6 +1,6 @@
 {
   "name": "Hop & Key Pixel Quest",
-  "description": "A 40-level pixel-art puzzle platformer with selectable characters including Human, Kangaroo, Chicken, Frog, Cat, and Duck.",
+  "description": "A 100-level pixel-art puzzle platformer with selectable characters including Human, Kangaroo, Chicken, Frog, Cat, and Duck.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

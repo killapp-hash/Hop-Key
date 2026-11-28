@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { arcadeMusic } from './audio/music';
 import { sfx } from './audio/sfx';
 import { GameView } from './components/GameView';
 import { SignInScreen } from './components/SignInScreen';
@@ -24,6 +25,7 @@ const DEFAULT_SAVE: SaveData = {
   unlockAll: false,
   hardMode: false,
   muted: false,
+  musicEnabled: true,
   homeBgColor: '#f8fafc',
   homeBgScene: 'none',
   charBoxColor: '#ffffff',
@@ -45,17 +47,31 @@ function sanitizeSaveData(raw: Partial<SaveData> | undefined): SaveData {
         : 'businessman',
     unlockedLevel:
       typeof raw?.unlockedLevel === 'number'
-        ? Math.max(1, Math.min(40, raw.unlockedLevel))
+        ? Math.max(1, Math.min(100, raw.unlockedLevel))
         : 1,
     unlockAll: Boolean(raw?.unlockAll),
     hardMode: Boolean(raw?.hardMode),
     muted: Boolean(raw?.muted),
+    musicEnabled: raw?.musicEnabled !== undefined ? Boolean(raw.musicEnabled) : true,
     homeBgColor:
       typeof raw?.homeBgColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(raw.homeBgColor)
         ? raw.homeBgColor
         : '#f8fafc',
     homeBgScene:
-      raw?.homeBgScene && ['none', 'meadow', 'canyon', 'frost', 'obsidian'].includes(raw.homeBgScene)
+      raw?.homeBgScene &&
+      [
+        'none',
+        'meadow',
+        'canyon',
+        'frost',
+        'obsidian',
+        'jungle',
+        'reef',
+        'citadel',
+        'void',
+        'reactor',
+        'solar',
+      ].includes(raw.homeBgScene)
         ? raw.homeBgScene
         : 'none',
     charBoxColor:
@@ -133,7 +149,20 @@ export default function App() {
 
   useEffect(() => {
     sfx.muted = saveData.muted;
-  }, [saveData.muted]);
+    arcadeMusic.sync(Boolean(activeProfile) && saveData.musicEnabled, saveData.muted);
+  }, [activeProfile, saveData.muted, saveData.musicEnabled]);
+
+  useEffect(() => {
+    const unlock = () => {
+      arcadeMusic.unlockFromGesture();
+    };
+    window.addEventListener('pointerdown', unlock, { passive: true });
+    window.addEventListener('keydown', unlock, { passive: true });
+    return () => {
+      window.removeEventListener('pointerdown', unlock);
+      window.removeEventListener('keydown', unlock);
+    };
+  }, []);
 
   useEffect(() => {
     persistProfiles(profiles);
@@ -215,6 +244,7 @@ export default function App() {
 
       setActiveProfileKey(key);
       setGameState('TITLE_MENU');
+      arcadeMusic.unlockFromGesture();
       return null;
     },
     [profiles]
@@ -242,6 +272,17 @@ export default function App() {
 
   const handleToggleMute = useCallback(() => {
     updateActiveSave((prev) => ({ ...prev, muted: !prev.muted }));
+  }, [updateActiveSave]);
+
+  const handleToggleMusic = useCallback(() => {
+    updateActiveSave((prev) => {
+      const nextEnabled = !prev.musicEnabled;
+      if (nextEnabled && !prev.muted) {
+        arcadeMusic.sync(true, false);
+        arcadeMusic.unlockFromGesture();
+      }
+      return { ...prev, musicEnabled: nextEnabled };
+    });
   }, [updateActiveSave]);
 
   const handleChangeBgColor = useCallback(
@@ -282,6 +323,7 @@ export default function App() {
       selectedCharacter: prev.selectedCharacter,
       hardMode: prev.hardMode,
       muted: prev.muted,
+      musicEnabled: prev.musicEnabled,
       homeBgColor: prev.homeBgColor,
       homeBgScene: prev.homeBgScene,
       charBoxColor: prev.charBoxColor,
@@ -295,7 +337,7 @@ export default function App() {
     setGameState('PLAYING');
   }, []);
 
-  const handleLevelComplete = useCallback(
+  const handleRecordClear = useCallback(
     (levelId: number, coinsCollected: number, timeMs: number) => {
       updateActiveSave((prev) => {
         const prevProg = prev.levels[levelId];
@@ -304,7 +346,7 @@ export default function App() {
           prevProg?.bestTimeMs != null ? Math.min(prevProg.bestTimeMs, timeMs) : timeMs;
         return {
           ...prev,
-          unlockedLevel: Math.min(40, Math.max(prev.unlockedLevel, levelId + 1)),
+          unlockedLevel: Math.min(100, Math.max(prev.unlockedLevel, levelId + 1)),
           levels: {
             ...prev.levels,
             [levelId]: {
@@ -316,6 +358,13 @@ export default function App() {
           },
         };
       });
+    },
+    [updateActiveSave]
+  );
+
+  const handleLevelComplete = useCallback(
+    (levelId: number, coinsCollected: number, timeMs: number) => {
+      handleRecordClear(levelId, coinsCollected, timeMs);
 
       if (levelId >= LEVELS.length) {
         setGameState('GAME_COMPLETE');
@@ -323,7 +372,7 @@ export default function App() {
         setGameState('LEVEL_CLEAR');
       }
     },
-    [updateActiveSave]
+    [handleRecordClear]
   );
 
   const handleNextLevel = useCallback(() => {
@@ -357,6 +406,7 @@ export default function App() {
         onToggleHardMode={handleToggleHardMode}
         onToggleUnlockAll={handleToggleUnlockAll}
         onToggleMute={handleToggleMute}
+        onToggleMusic={handleToggleMusic}
         onChangeBgColor={handleChangeBgColor}
         onChangeBgScene={handleChangeBgScene}
         onChangeBoxColors={handleChangeBoxColors}
@@ -375,10 +425,13 @@ export default function App() {
       characterId={saveData.selectedCharacter}
       hardMode={saveData.hardMode}
       muted={saveData.muted}
+      musicEnabled={saveData.musicEnabled}
       gameState={gameState}
       onSetGameState={setGameState}
       onSelectCharacter={handleSelectCharacter}
       onToggleMute={handleToggleMute}
+      onToggleMusic={handleToggleMusic}
+      onRecordClear={handleRecordClear}
       onLevelComplete={handleLevelComplete}
       onNextLevel={handleNextLevel}
       onBackToMenu={handleBackToMenu}

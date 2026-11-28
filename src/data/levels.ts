@@ -1,4 +1,6 @@
 import { LevelDef, WorldId } from '../types/game';
+import { LEVELS_41_80 } from './levels41_80';
+import { LEVELS_81_100 } from './levels81_100';
 
 export interface WorldMeta {
   id: WorldId;
@@ -72,9 +74,93 @@ export const WORLDS: Record<WorldId, WorldMeta> = {
     hazardGlow: '#fde047',
     accent: '#c084fc',
   },
+  5: {
+    id: 5,
+    name: 'Emerald Jungle',
+    subtitle: 'Levels 41–50',
+    skyTop: '#065f46',
+    skyBottom: '#a7f3d0',
+    tileTop: '#34d399',
+    tileMain: '#3f2e21',
+    tileDark: '#1c1917',
+    platformColor: '#ca8a04',
+    hazardColor: '#84cc16',
+    hazardGlow: '#d9f99d',
+    accent: '#10b981',
+  },
+  6: {
+    id: 6,
+    name: 'Sunken Reef',
+    subtitle: 'Levels 51–60',
+    skyTop: '#082f49',
+    skyBottom: '#0e7490',
+    tileTop: '#2dd4bf',
+    tileMain: '#164e63',
+    tileDark: '#083344',
+    platformColor: '#f43f5e',
+    hazardColor: '#ec4899',
+    hazardGlow: '#fbcfe8',
+    accent: '#22d3ee',
+  },
+  7: {
+    id: 7,
+    name: 'Cloud Citadel',
+    subtitle: 'Levels 61–70',
+    skyTop: '#2563eb',
+    skyBottom: '#fef3c7',
+    tileTop: '#fde047',
+    tileMain: '#64748b',
+    tileDark: '#334155',
+    platformColor: '#eab308',
+    hazardColor: '#f59e0b',
+    hazardGlow: '#fef08a',
+    accent: '#facc15',
+  },
+  8: {
+    id: 8,
+    name: 'Starlight Void',
+    subtitle: 'Levels 71–80',
+    skyTop: '#020617',
+    skyBottom: '#1e1b4b',
+    tileTop: '#e879f9',
+    tileMain: '#1e1b4b',
+    tileDark: '#0f0d2e',
+    platformColor: '#a855f7',
+    hazardColor: '#f43f5e',
+    hazardGlow: '#fda4af',
+    accent: '#e879f9',
+  },
+  9: {
+    id: 9,
+    name: 'Cyber Reactor',
+    subtitle: 'Levels 81–90',
+    skyTop: '#020617',
+    skyBottom: '#083344',
+    tileTop: '#22d3ee',
+    tileMain: '#1e293b',
+    tileDark: '#0f172a',
+    platformColor: '#06b6d4',
+    hazardColor: '#f43f5e',
+    hazardGlow: '#fda4af',
+    accent: '#22d3ee',
+  },
+  10: {
+    id: 10,
+    name: 'Solar Core',
+    subtitle: 'Levels 91–100',
+    skyTop: '#450a0a',
+    skyBottom: '#9a3412',
+    tileTop: '#facc15',
+    tileMain: '#7c2d12',
+    tileDark: '#431407',
+    platformColor: '#f59e0b',
+    hazardColor: '#ef4444',
+    hazardGlow: '#fde047',
+    accent: '#fbbf24',
+  },
 };
 
-export const LEVELS: LevelDef[] = [
+const LEVELS_1_40: LevelDef[] = [
   // ================= WORLD 1: MEADOW RUINS (1-10) =================
   {
     id: 1,
@@ -1063,3 +1149,5 @@ export const LEVELS: LevelDef[] = [
     ],
   },
 ];
+
+export const LEVELS: LevelDef[] = [...LEVELS_1_40, ...LEVELS_41_80, ...LEVELS_81_100];

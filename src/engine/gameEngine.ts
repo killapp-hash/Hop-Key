@@ -50,6 +50,7 @@ export interface Collectible {
   x: number;
   y: number;
   collected: boolean;
+  value?: number;
 }
 
 export interface SpringObj {
@@ -116,6 +117,16 @@ export interface Particle {
   size: number;
 }
 
+export interface LaserRuntime {
+  x: number;
+  y: number;
+  len: number;
+  axis: 'x' | 'y';
+  periodSec: number;
+  onSec: number;
+  phaseSec: number;
+}
+
 export interface LevelRuntime {
   level: LevelDef;
   grid: string[][];
@@ -130,6 +141,7 @@ export interface LevelRuntime {
   switchActive: boolean;
   portals: PortalObj[];
   movingPlatforms: MovingPlatform[];
+  lasers: LaserRuntime[];
   critters: Critter[];
   particles: Particle[];
   elapsedMs: number;
@@ -185,7 +197,10 @@ export function createLevelRuntime(level: LevelDef): LevelRuntime {
         door = { tx, ty };
         grid[ty][tx] = '.';
       } else if (ch === 'C') {
-        coins.push({ id: coins.length, x: tx * TILE + 8, y: ty * TILE + 8, collected: false });
+        coins.push({ id: coins.length, x: tx * TILE + 8, y: ty * TILE + 8, collected: false, value: 1 });
+        grid[ty][tx] = '.';
+      } else if (ch === '*') {
+        coins.push({ id: coins.length, x: tx * TILE + 8, y: ty * TILE + 8, collected: false, value: 5 });
         grid[ty][tx] = '.';
       } else if (ch === 'K') {
         keys.push({ id: keys.length, x: tx * TILE + 8, y: ty * TILE + 8, collected: false });
@@ -235,6 +250,16 @@ export function createLevelRuntime(level: LevelDef): LevelRuntime {
     };
   });
 
+  const lasers: LaserRuntime[] = (level.lasers ?? []).map((l) => ({
+    x: l.x,
+    y: l.y,
+    len: l.len,
+    axis: l.axis ?? 'x',
+    periodSec: l.periodSec ?? 2.8,
+    onSec: l.onSec ?? 1.2,
+    phaseSec: l.phaseSec ?? 0,
+  }));
+
   return {
     level,
     grid,
@@ -249,12 +274,28 @@ export function createLevelRuntime(level: LevelDef): LevelRuntime {
     switchActive: false,
     portals,
     movingPlatforms,
+    lasers,
     critters,
     particles: [],
     elapsedMs: 0,
     timeSec: 0,
     gatesUnlockedNotified: false,
   };
+}
+
+export function getLaserState(laser: LaserRuntime, timeSec: number): 'off' | 'warn' | 'on' {
+  const cyc = ((timeSec + laser.phaseSec) % laser.periodSec + laser.periodSec) % laser.periodSec;
+  if (cyc < laser.onSec) return 'on';
+  if (cyc >= laser.periodSec - 0.45) return 'warn';
+  return 'off';
+}
+
+export function totalCoinValue(rt: LevelRuntime): number {
+  return rt.coins.reduce((sum, c) => sum + (c.value ?? 1), 0);
+}
+
+export function collectedCoinValue(rt: LevelRuntime): number {
+  return rt.coins.reduce((sum, c) => sum + (c.collected ? (c.value ?? 1) : 0), 0);
 }
 
 export function keysRemaining(rt: LevelRuntime): number {
@@ -659,7 +700,7 @@ export function stepLevel(
 
       if (ch === 'B') {
         if (rectsOverlap(p.x, p.y, p.w, p.h, tx * TILE + 2, ty * TILE + 7, 12, 9)) {
-          p.vy = SPRING_VEL;
+          p.vy = rt.level.springVel ?? SPRING_VEL;
           p.onGround = false;
           p.coyoteTimer = 0;
           p.springLaunched = true;
@@ -702,12 +743,34 @@ export function stepLevel(
     }
   }
 
-  // Collect coins
+  // Active laser beam collisions
+  for (const laser of rt.lasers) {
+    if (getLaserState(laser, rt.timeSec) === 'on') {
+      const bx = laser.axis === 'y' ? laser.x * TILE + 5 : laser.x * TILE + 2;
+      const by = laser.axis === 'y' ? laser.y * TILE + 2 : laser.y * TILE + 5;
+      const bw = laser.axis === 'y' ? 6 : laser.len * TILE - 4;
+      const bh = laser.axis === 'y' ? laser.len * TILE - 4 : 6;
+      if (rectsOverlap(p.x, p.y, p.w, p.h, bx, by, bw, bh)) {
+        killPlayer(rt, char.accentColor);
+        return 'playing';
+      }
+    }
+  }
+
+  // Collect coins & rainbow coins (worth 5)
   for (const c of rt.coins) {
-    if (!c.collected && rectsOverlap(p.x, p.y, p.w, p.h, c.x - 5, c.y - 5, 10, 10)) {
+    const isRainbow = (c.value ?? 1) >= 5;
+    const hitR = isRainbow ? 6 : 5;
+    if (!c.collected && rectsOverlap(p.x, p.y, p.w, p.h, c.x - hitR, c.y - hitR, hitR * 2, hitR * 2)) {
       c.collected = true;
-      sfx.coin();
-      spawnParticles(rt, c.x, c.y, '#facc15', 8, 60);
+      if (isRainbow) {
+        sfx.rainbowCoin();
+        const rainbowColors = ['#f43f5e', '#fb923c', '#facc15', '#4ade80', '#38bdf8', '#c084fc'];
+        rainbowColors.forEach((col) => spawnParticles(rt, c.x, c.y, col, 3, 75));
+      } else {
+        sfx.coin();
+        spawnParticles(rt, c.x, c.y, '#facc15', 8, 60);
+      }
     }
   }
 

@@ -13,10 +13,16 @@ interface GameSceneBackdropProps {
 }
 
 const SCENE_LEVEL_INDEX: Record<Exclude<HomeBgScene, 'none'>, number> = {
-  meadow: 0,   // Level 1: City
-  canyon: 12,  // Level 13: Canyon Express
-  frost: 22,   // Level 23: Frozen Lake
-  obsidian: 31 // Level 32: Lava Moat
+  meadow: 0,    // Level 1: City
+  canyon: 12,   // Level 13: Canyon Express
+  frost: 22,    // Level 23: Frozen Lake
+  obsidian: 31, // Level 32: Lava Moat
+  jungle: 40,   // Level 41: Canopy Rise
+  reef: 50,     // Level 51: Coral Basin
+  citadel: 60,  // Level 61: Sky Gate
+  void: 70,     // Level 71: Starlight Rim
+  reactor: 80,  // Level 81: Reactor Entry
+  solar: 90,    // Level 91: Solar Flare
 };
 
 export function GameSceneBackdrop({
@@ -66,7 +72,13 @@ export function GameSceneBackdrop({
 
   if (scene === 'none') return null;
 
-  const isDarkScene = scene === 'frost' || scene === 'obsidian';
+  const isDarkScene =
+    scene === 'frost' ||
+    scene === 'obsidian' ||
+    scene === 'reef' ||
+    scene === 'void' ||
+    scene === 'reactor' ||
+    scene === 'solar';
 
   return (
     <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden" aria-hidden="true">

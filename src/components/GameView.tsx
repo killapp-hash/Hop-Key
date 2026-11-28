@@ -3,6 +3,7 @@ import {
   ArrowRight,
   ArrowUp,
   ChevronLeft,
+  Music,
   Pause,
   Play,
   RotateCcw,
@@ -17,10 +18,12 @@ import { LEVELS, WORLDS } from '../data/levels';
 import {
   CANVAS_H,
   CANVAS_W,
+  collectedCoinValue,
   createLevelRuntime,
   keysRemaining,
   LevelRuntime,
   stepLevel,
+  totalCoinValue,
 } from '../engine/gameEngine';
 import { renderLevel } from '../engine/renderer';
 import { CharacterId, GameState, LevelDef } from '../types/game';
@@ -31,10 +34,13 @@ interface GameViewProps {
   characterId: CharacterId;
   hardMode: boolean;
   muted: boolean;
+  musicEnabled: boolean;
   gameState: GameState;
   onSetGameState: (state: GameState) => void;
   onSelectCharacter: (id: CharacterId) => void;
   onToggleMute: () => void;
+  onToggleMusic: () => void;
+  onRecordClear: (levelId: number, coinsCollected: number, timeMs: number) => void;
   onLevelComplete: (levelId: number, coinsCollected: number, timeMs: number) => void;
   onNextLevel: () => void;
   onBackToMenu: () => void;
@@ -60,16 +66,20 @@ export function GameView({
   characterId,
   hardMode,
   muted,
+  musicEnabled,
   gameState,
   onSetGameState,
   onSelectCharacter,
   onToggleMute,
+  onToggleMusic,
+  onRecordClear,
   onLevelComplete,
   onNextLevel,
   onBackToMenu,
 }: GameViewProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const runtimeRef = useRef<LevelRuntime>(createLevelRuntime(level));
+  const wonRecordedRef = useRef(false);
   const keysRef = useRef({
     left: false,
     right: false,
@@ -97,10 +107,11 @@ export function GameView({
   const resetRuntime = useCallback(() => {
     const fresh = createLevelRuntime(level);
     runtimeRef.current = fresh;
+    wonRecordedRef.current = false;
     keysRef.current.jumpJustPressed = false;
     setHud({
       coins: 0,
-      totalCoins: fresh.coins.length,
+      totalCoins: totalCoinValue(fresh),
       keysLeft: fresh.keys.length,
       totalKeys: fresh.keys.length,
       elapsedMs: 0,
@@ -114,6 +125,7 @@ export function GameView({
   useEffect(() => {
     const fresh = createLevelRuntime(level);
     runtimeRef.current = fresh;
+    wonRecordedRef.current = false;
     keysRef.current = {
       left: false,
       right: false,
@@ -122,7 +134,7 @@ export function GameView({
     };
     setHud({
       coins: 0,
-      totalCoins: fresh.coins.length,
+      totalCoins: totalCoinValue(fresh),
       keysLeft: fresh.keys.length,
       totalKeys: fresh.keys.length,
       elapsedMs: 0,
@@ -211,8 +223,14 @@ export function GameView({
           keysRef.current.jumpJustPressed = false;
           accumulator -= FIXED_DT;
 
+          if (rt.player.won && !wonRecordedRef.current) {
+            wonRecordedRef.current = true;
+            const coinsCollected = collectedCoinValue(rt);
+            onRecordClear(rt.level.id, coinsCollected, Math.round(rt.elapsedMs));
+          }
+
           if (result === 'cleared') {
-            const coinsCollected = rt.coins.filter((c) => c.collected).length;
+            const coinsCollected = collectedCoinValue(rt);
             if (rt.level.id === LEVELS.length) {
               sfx.gameComplete();
             }
@@ -225,8 +243,8 @@ export function GameView({
             sfx.hurt();
             onSetGameState('TIME_UP');
             setHud({
-              coins: rt.coins.filter((c) => c.collected).length,
-              totalCoins: rt.coins.length,
+              coins: collectedCoinValue(rt),
+              totalCoins: totalCoinValue(rt),
               keysLeft: keysRemaining(rt),
               totalKeys: rt.keys.length,
               elapsedMs: HARD_MODE_LIMIT_MS,
@@ -245,11 +263,11 @@ export function GameView({
       hudSyncTimer += elapsed;
       if (hudSyncTimer >= 0.08) {
         hudSyncTimer = 0;
-        const collectedCoins = rt.coins.filter((c) => c.collected).length;
+        const collectedCoins = collectedCoinValue(rt);
         const leftKeys = keysRemaining(rt);
         setHud({
           coins: collectedCoins,
-          totalCoins: rt.coins.length,
+          totalCoins: totalCoinValue(rt),
           keysLeft: leftKeys,
           totalKeys: rt.keys.length,
           elapsedMs: rt.elapsedMs,
@@ -261,7 +279,7 @@ export function GameView({
 
     rafId = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(rafId);
-  }, [onLevelComplete]);
+  }, [onLevelComplete, onRecordClear]);
 
   const world = WORLDS[level.world];
   const currentChar = CHARACTERS[characterId] ?? CHARACTERS.businessman;
@@ -283,8 +301,15 @@ export function GameView({
             </button>
 
             <div className="min-w-0">
-              <div className="font-pixel text-sm text-amber-400 truncate">
-                Level {String(level.id).padStart(2, '0')}/40 · {level.name}
+              <div className="font-pixel text-sm text-amber-400 truncate flex items-center gap-2">
+                <span>
+                  Level {String(level.id).padStart(2, '0')}/{LEVELS.length} · {level.name}
+                </span>
+                {level.isBonus && (
+                  <span className="px-1.5 py-0.5 rounded bg-gradient-to-r from-rose-500 via-amber-400 to-cyan-400 text-slate-950 text-[10px] font-bold tracking-wide uppercase shrink-0">
+                    Bonus
+                  </span>
+                )}
               </div>
               <div className="text-xs text-slate-400 truncate">
                 World {level.world}: {world.name}
@@ -366,6 +391,22 @@ export function GameView({
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span className="hidden md:inline">Restart</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onToggleMusic}
+              aria-pressed={musicEnabled}
+              aria-label={musicEnabled ? 'Turn arcade music off' : 'Turn arcade music on'}
+              title={musicEnabled ? 'Arcade music: On' : 'Arcade music: Off'}
+              className={`h-9 px-2.5 rounded-lg border text-xs font-medium flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                musicEnabled
+                  ? 'border-amber-500/40 bg-slate-800 hover:bg-slate-700 text-amber-300'
+                  : 'border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-400'
+              }`}
+            >
+              <Music className={`w-3.5 h-3.5 ${musicEnabled ? '' : 'opacity-50'}`} />
+              <span className="hidden md:inline">{musicEnabled ? 'Music On' : 'Music Off'}</span>
             </button>
 
             <button
@@ -475,16 +516,27 @@ export function GameView({
                   <span>Time: {formatTime(hud.elapsedMs)}</span>
                 </div>
 
-                <div className="flex items-center justify-center gap-2">
-                  {[0, 1, 2].map((i) => (
-                    <span
-                      key={i}
-                      className={`w-5 h-5 rounded-sm ${
-                        i < hud.coins ? 'bg-amber-400' : 'bg-slate-800 border border-slate-700'
-                      }`}
+                {hud.totalCoins <= 5 ? (
+                  <div className="flex items-center justify-center gap-2">
+                    {Array.from({ length: hud.totalCoins }).map((_, i) => (
+                      <span
+                        key={i}
+                        className={`w-5 h-5 rounded-sm ${
+                          i < hud.coins ? 'bg-amber-400' : 'bg-slate-800 border border-slate-700'
+                        }`}
+                      />
+                    ))}
+                  </div>
+                ) : (
+                  <div className="w-full h-3 rounded-full bg-slate-800 border border-slate-700 overflow-hidden">
+                    <div
+                      className="h-full bg-gradient-to-r from-rose-500 via-amber-400 to-cyan-400 transition-all"
+                      style={{
+                        width: `${Math.min(100, Math.round((hud.coins / Math.max(1, hud.totalCoins)) * 100))}%`,
+                      }}
                     />
-                  ))}
-                </div>
+                  </div>
+                )}
 
                 <div className="flex flex-col gap-2.5 mt-1">
                   {!isFinalLevel && (
@@ -493,7 +545,7 @@ export function GameView({
                       onClick={onNextLevel}
                       className="h-10 px-4 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-sm cursor-pointer"
                     >
-                      Next Level ({level.id + 1}/40)
+                      Next Level ({level.id + 1}/{LEVELS.length})
                     </button>
                   )}
                   <button
@@ -515,21 +567,31 @@ export function GameView({
             </div>
           )}
 
-          {/* Grand 40-Level Victory Overlay */}
+          {/* Grand 100-Level Victory Overlay */}
           {gameState === 'GAME_COMPLETE' && (
             <div className="absolute inset-0 bg-slate-950/88 flex items-center justify-center p-4">
               <div className="bg-slate-900 border border-amber-400/60 rounded-xl p-6 max-w-md w-full text-center flex flex-col gap-4">
                 <div className="mx-auto w-12 h-12 rounded-xl bg-amber-500/15 border border-amber-400/40 flex items-center justify-center text-amber-400">
                   <Trophy className="w-6 h-6" />
                 </div>
-                <div className="font-pixel text-xl text-amber-400">All 40 Levels Complete</div>
+                <div className="font-pixel text-xl text-amber-400">
+                  {level.isBonus ? 'Bonus Vault Cleared!' : `All ${LEVELS.length} Levels Complete`}
+                </div>
                 <p className="text-sm text-slate-300">
-                  You conquered every puzzle from City to Obsidian Keep as {currentChar.name}!
+                  You conquered every puzzle from City to Solar Core as {currentChar.name}!
                 </p>
                 <div className="flex items-center justify-center gap-4 text-sm text-slate-200 tabular-nums">
-                  <span>Final Coins: {hud.coins}/{hud.totalCoins}</span>
+                  <span>Coin Score: {hud.coins}/{hud.totalCoins}</span>
                   <span aria-hidden="true">·</span>
                   <span>Time: {formatTime(hud.elapsedMs)}</span>
+                </div>
+                <div className="w-full h-3 rounded-full bg-slate-800 border border-slate-700 overflow-hidden">
+                  <div
+                    className="h-full bg-gradient-to-r from-rose-500 via-amber-400 to-cyan-400 transition-all"
+                    style={{
+                      width: `${Math.min(100, Math.round((hud.coins / Math.max(1, hud.totalCoins)) * 100))}%`,
+                    }}
+                  />
                 </div>
                 <div className="flex flex-col sm:flex-row gap-2.5 mt-1">
                   <button
@@ -544,7 +606,7 @@ export function GameView({
                     onClick={resetRuntime}
                     className="flex-1 h-10 px-4 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 font-medium text-sm cursor-pointer"
                   >
-                    Replay Level 40
+                    Replay Level {LEVELS.length}
                   </button>
                 </div>
               </div>

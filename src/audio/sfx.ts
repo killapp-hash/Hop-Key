@@ -60,6 +60,13 @@ class SoundEngine {
     this.playTone(1318.51, 1318.51, 0.16, 'square', 0.06, 0.06);
   }
 
+  rainbowCoin() {
+    const notes = [783.99, 1046.5, 1318.51, 1567.98];
+    notes.forEach((n, idx) => {
+      this.playTone(n, n, 0.11, 'square', 0.065, idx * 0.045);
+    });
+  }
+
   key() {
     this.playTone(587.33, 587.33, 0.07, 'triangle', 0.09);
     this.playTone(783.99, 783.99, 0.07, 'triangle', 0.09, 0.07);

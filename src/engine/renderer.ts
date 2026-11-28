@@ -4,6 +4,7 @@ import {
   CANVAS_H,
   CANVAS_W,
   COLS,
+  getLaserState,
   keysRemaining,
   LevelRuntime,
   ROWS,
@@ -178,7 +179,7 @@ function drawBackground(ctx: CanvasRenderingContext2D, rt: LevelRuntime) {
     ctx.fillRect(40, 0, 22, 48);
     ctx.fillRect(180, 0, 28, 36);
     ctx.fillRect(310, 0, 18, 52);
-  } else {
+  } else if (rt.level.world === 4) {
     // Obsidian Keep pillars & floating embers
     ctx.fillStyle = 'rgba(24, 24, 27, 0.45)';
     ctx.fillRect(48, 0, 24, CANVAS_H);
@@ -189,6 +190,98 @@ function drawBackground(ctx: CanvasRenderingContext2D, rt: LevelRuntime) {
       const ex = (i * 41 + Math.floor(Math.sin(rt.timeSec + i) * 6) + CANVAS_W) % CANVAS_W;
       const ey = (CANVAS_H - ((i * 29 + Math.floor(rt.timeSec * 18)) % CANVAS_H));
       ctx.fillRect(ex, ey, 2, 2);
+    }
+  } else if (rt.level.world === 5) {
+    // Emerald Jungle: ancient temple trunks, canopy silhouettes & hanging vines
+    ctx.fillStyle = 'rgba(6, 78, 59, 0.35)';
+    ctx.fillRect(28, 0, 22, CANVAS_H);
+    ctx.fillRect(160, 0, 28, CANVAS_H);
+    ctx.fillRect(304, 0, 24, CANVAS_H);
+    ctx.fillStyle = 'rgba(16, 185, 129, 0.25)';
+    for (let i = 0; i < 6; i++) {
+      const vx = 48 + i * 58;
+      const sway = Math.round(Math.sin(rt.timeSec * 1.4 + i) * 2);
+      ctx.fillRect(vx + sway, 0, 2, 44 + (i % 3) * 14);
+    }
+    ctx.fillStyle = 'rgba(217, 249, 157, 0.45)';
+    for (let i = 0; i < 10; i++) {
+      const fx = (i * 43 + Math.floor(Math.sin(rt.timeSec * 1.2 + i) * 10) + CANVAS_W) % CANVAS_W;
+      const fy = 40 + ((i * 31 + Math.floor(Math.cos(rt.timeSec + i) * 8)) % 150);
+      ctx.fillRect(fx, fy, 2, 2);
+    }
+  } else if (rt.level.world === 6) {
+    // Sunken Reef: coral silhouettes & rising pixel bubbles
+    ctx.fillStyle = 'rgba(8, 51, 68, 0.4)';
+    ctx.fillRect(24, 156, 26, 84);
+    ctx.fillRect(18, 172, 10, 24);
+    ctx.fillRect(156, 144, 32, 96);
+    ctx.fillRect(298, 160, 28, 80);
+    ctx.fillStyle = 'rgba(165, 243, 252, 0.45)';
+    for (let i = 0; i < 16; i++) {
+      const bx = (i * 29 + Math.floor(Math.sin(rt.timeSec * 2 + i) * 4) + CANVAS_W) % CANVAS_W;
+      const by = CANVAS_H - ((i * 23 + Math.floor(rt.timeSec * (14 + (i % 3) * 5))) % CANVAS_H);
+      ctx.fillRect(bx, by, 3, 3);
+      ctx.fillStyle = 'rgba(8, 47, 73, 0.5)';
+      ctx.fillRect(bx + 1, by + 1, 1, 1);
+      ctx.fillStyle = 'rgba(165, 243, 252, 0.45)';
+    }
+  } else if (rt.level.world === 7) {
+    // Cloud Citadel: distant sky spires & drifting sunlit clouds
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+    for (let i = 0; i < 5; i++) {
+      const cx = Math.floor((i * 88 + rt.timeSec * 6) % (CANVAS_W + 48)) - 40;
+      const cy = 28 + (i % 3) * 26;
+      ctx.fillRect(cx, cy, 42, 10);
+      ctx.fillRect(cx + 8, cy - 6, 24, 6);
+    }
+    ctx.fillStyle = 'rgba(148, 163, 184, 0.25)';
+    ctx.fillRect(46, 136, 30, 104);
+    ctx.fillRect(54, 118, 14, 18);
+    ctx.fillRect(284, 128, 34, 112);
+    ctx.fillRect(294, 108, 14, 20);
+  } else if (rt.level.world === 8) {
+    // Starlight Void: nebula monoliths & twinkling pixel stars
+    ctx.fillStyle = 'rgba(30, 27, 75, 0.5)';
+    ctx.fillRect(44, 0, 20, CANVAS_H);
+    ctx.fillRect(190, 0, 26, CANVAS_H);
+    ctx.fillRect(322, 0, 18, CANVAS_H);
+    for (let i = 0; i < 24; i++) {
+      const twinkle = Math.sin(rt.timeSec * 3 + i * 1.7) > 0;
+      ctx.fillStyle = twinkle ? 'rgba(240, 171, 252, 0.7)' : 'rgba(165, 180, 252, 0.35)';
+      const sx = (i * 47 + 13) % CANVAS_W;
+      const sy = (i * 31 + 19) % (CANVAS_H - 32);
+      ctx.fillRect(sx, sy, 2, 2);
+    }
+  } else if (rt.level.world === 9) {
+    // Cyber Reactor: neon circuit towers & scrolling data pulses
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.55)';
+    ctx.fillRect(32, 0, 22, CANVAS_H);
+    ctx.fillRect(184, 0, 24, CANVAS_H);
+    ctx.fillRect(318, 0, 22, CANVAS_H);
+    ctx.fillStyle = 'rgba(34, 211, 238, 0.16)';
+    for (let y = 24; y < CANVAS_H; y += 36) {
+      ctx.fillRect(0, y, CANVAS_W, 1);
+    }
+    ctx.fillStyle = 'rgba(244, 63, 94, 0.45)';
+    for (let i = 0; i < 12; i++) {
+      const px = (i * 59 + Math.floor(rt.timeSec * (24 + (i % 3) * 8))) % CANVAS_W;
+      const py = 24 + (i % 5) * 36;
+      ctx.fillRect(px, py, 6, 2);
+    }
+  } else {
+    // Solar Core: golden plasma pillars & rising solar sparks
+    ctx.fillStyle = 'rgba(251, 191, 36, 0.14)';
+    ctx.fillRect(164, 20, 56, 56);
+    ctx.fillStyle = 'rgba(254, 240, 138, 0.22)';
+    ctx.fillRect(174, 30, 36, 36);
+    ctx.fillStyle = 'rgba(124, 45, 18, 0.35)';
+    ctx.fillRect(38, 0, 20, CANVAS_H);
+    ctx.fillRect(326, 0, 20, CANVAS_H);
+    ctx.fillStyle = 'rgba(253, 224, 71, 0.55)';
+    for (let i = 0; i < 18; i++) {
+      const sx = (i * 37 + Math.floor(Math.sin(rt.timeSec * 1.5 + i) * 6) + CANVAS_W) % CANVAS_W;
+      const sy = CANVAS_H - ((i * 27 + Math.floor(rt.timeSec * 22)) % CANVAS_H);
+      ctx.fillRect(sx, sy, 2, 2);
     }
   }
 }
@@ -409,22 +502,111 @@ export function renderLevel(
     ctx.fillRect(dx + 7, dy + 6, 2, 2);
   }
 
-  // Coins
+  // Pulsing Lasers (horizontal & vertical)
+  for (const laser of rt.lasers) {
+    const state = getLaserState(laser, rt.timeSec);
+    const lx = laser.x * TILE;
+    const ly = laser.y * TILE;
+    const beamLen = laser.len * TILE;
+
+    if (laser.axis === 'y') {
+      if (state === 'on') {
+        const flicker = Math.floor(rt.timeSec * 30) % 2 === 0;
+        ctx.fillStyle = flicker ? '#f43f5e' : '#e11d48';
+        ctx.fillRect(lx + 5, ly, 6, beamLen);
+        ctx.fillStyle = '#fda4af';
+        ctx.fillRect(lx + 6, ly, 4, beamLen);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(lx + 7, ly, 2, beamLen);
+      } else if (state === 'warn') {
+        const blink = Math.floor(rt.timeSec * 18) % 2 === 0;
+        if (blink) {
+          ctx.fillStyle = 'rgba(251, 113, 133, 0.7)';
+          for (let sy = ly + 2; sy < ly + beamLen - 2; sy += 6) {
+            ctx.fillRect(lx + 7, sy, 2, 3);
+          }
+        }
+      }
+
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(lx + 3, ly - 2, 10, 5);
+      ctx.fillRect(lx + 3, ly + beamLen - 3, 10, 5);
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(lx + 4, ly - 1, 8, 3);
+      ctx.fillRect(lx + 4, ly + beamLen - 2, 8, 3);
+      ctx.fillStyle = state === 'on' ? '#ffffff' : state === 'warn' ? '#fde047' : '#f43f5e';
+      ctx.fillRect(lx + 6, ly + 1, 4, 2);
+      ctx.fillRect(lx + 6, ly + beamLen - 3, 4, 2);
+    } else {
+      if (state === 'on') {
+        const flicker = Math.floor(rt.timeSec * 30) % 2 === 0;
+        ctx.fillStyle = flicker ? '#f43f5e' : '#e11d48';
+        ctx.fillRect(lx, ly + 5, beamLen, 6);
+        ctx.fillStyle = '#fda4af';
+        ctx.fillRect(lx, ly + 6, beamLen, 4);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(lx, ly + 7, beamLen, 2);
+      } else if (state === 'warn') {
+        const blink = Math.floor(rt.timeSec * 18) % 2 === 0;
+        if (blink) {
+          ctx.fillStyle = 'rgba(251, 113, 133, 0.7)';
+          for (let sx = lx + 2; sx < lx + beamLen - 2; sx += 6) {
+            ctx.fillRect(sx, ly + 7, 3, 2);
+          }
+        }
+      }
+
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(lx - 2, ly + 3, 5, 10);
+      ctx.fillRect(lx + beamLen - 3, ly + 3, 5, 10);
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(lx - 1, ly + 4, 3, 8);
+      ctx.fillRect(lx + beamLen - 2, ly + 4, 3, 8);
+      ctx.fillStyle = state === 'on' ? '#ffffff' : state === 'warn' ? '#fde047' : '#f43f5e';
+      ctx.fillRect(lx + 1, ly + 6, 2, 4);
+      ctx.fillRect(lx + beamLen - 3, ly + 6, 2, 4);
+    }
+  }
+
+  // Coins & Rainbow Coins (value 5)
+  const rainbowPalette = ['#f43f5e', '#fb923c', '#facc15', '#4ade80', '#38bdf8', '#c084fc'];
   for (const c of rt.coins) {
     if (c.collected) continue;
+    const isRainbow = (c.value ?? 1) >= 5;
     const bob = Math.round(Math.sin(rt.timeSec * 4 + c.id) * 1.5);
-    const spinPhase = Math.floor((rt.timeSec * 6 + c.id) % 4);
-    const widths = [8, 6, 2, 6];
-    const w = widths[spinPhase];
-    const cx = Math.round(c.x - w / 2);
-    const cy = Math.round(c.y - 4 + bob);
-    ctx.fillStyle = '#facc15';
-    ctx.fillRect(cx, cy, w, 8);
-    if (w >= 6) {
-      ctx.fillStyle = '#fef08a';
-      ctx.fillRect(cx + 1, cy + 1, w - 2, 2);
-      ctx.fillStyle = '#ca8a04';
-      ctx.fillRect(cx + 2, cy + 3, Math.max(1, w - 4), 3);
+    if (isRainbow) {
+      const spinPhase = Math.floor((rt.timeSec * 7 + c.id) % 4);
+      const widths = [10, 8, 4, 8];
+      const w = widths[spinPhase];
+      const cx = Math.round(c.x - w / 2);
+      const cy = Math.round(c.y - 5 + bob);
+      const colorShift = Math.floor(rt.timeSec * 8 + c.id);
+      for (let row = 0; row < 5; row++) {
+        ctx.fillStyle = rainbowPalette[(colorShift + row) % rainbowPalette.length];
+        ctx.fillRect(cx, cy + row * 2, w, 2);
+      }
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(cx + Math.floor(w / 2) - 1, cy + 2, 2, 6);
+      // Tiny sparkle pixels
+      if (Math.floor(rt.timeSec * 6 + c.id) % 2 === 0) {
+        ctx.fillStyle = '#fef08a';
+        ctx.fillRect(cx - 2, cy - 1, 2, 2);
+        ctx.fillRect(cx + w, cy + 9, 2, 2);
+      }
+    } else {
+      const spinPhase = Math.floor((rt.timeSec * 6 + c.id) % 4);
+      const widths = [8, 6, 2, 6];
+      const w = widths[spinPhase];
+      const cx = Math.round(c.x - w / 2);
+      const cy = Math.round(c.y - 4 + bob);
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(cx, cy, w, 8);
+      if (w >= 6) {
+        ctx.fillStyle = '#fef08a';
+        ctx.fillRect(cx + 1, cy + 1, w - 2, 2);
+        ctx.fillStyle = '#ca8a04';
+        ctx.fillRect(cx + 2, cy + 3, Math.max(1, w - 4), 3);
+      }
     }
   }
 
