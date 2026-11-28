@@ -8,6 +8,7 @@ import { CharacterId, GameState, HomeBgScene, SaveData } from './types/game';
 import { containsProfanity } from './utils/nicknames';
 
 const PROFILES_KEY = 'hop_and_key_profiles_v2';
+const LEGACY_PROFILES_KEY = 'hop_and_key_profiles_v1';
 
 interface ProfileEntry {
   nickname: string;
@@ -31,69 +32,85 @@ const DEFAULT_SAVE: SaveData = {
 };
 
 function normalizeKey(nickname: string): string {
-  return nickname.trim().toLowerCase();
+  return nickname.trim().replace(/\s+/g, ' ').toLowerCase();
+}
+
+function sanitizeSaveData(raw: Partial<SaveData> | undefined): SaveData {
+  return {
+    selectedCharacter:
+      raw?.selectedCharacter &&
+      ['businessman', 'mario', 'luigi', 'duck'].includes(raw.selectedCharacter)
+        ? raw.selectedCharacter
+        : 'businessman',
+    unlockedLevel:
+      typeof raw?.unlockedLevel === 'number'
+        ? Math.max(1, Math.min(40, raw.unlockedLevel))
+        : 1,
+    unlockAll: Boolean(raw?.unlockAll),
+    hardMode: Boolean(raw?.hardMode),
+    muted: Boolean(raw?.muted),
+    homeBgColor:
+      typeof raw?.homeBgColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(raw.homeBgColor)
+        ? raw.homeBgColor
+        : '#f8fafc',
+    homeBgScene:
+      raw?.homeBgScene && ['none', 'meadow', 'canyon', 'frost', 'obsidian'].includes(raw.homeBgScene)
+        ? raw.homeBgScene
+        : 'none',
+    charBoxColor:
+      typeof raw?.charBoxColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(raw.charBoxColor)
+        ? raw.charBoxColor
+        : '#ffffff',
+    levelBoxColor:
+      typeof raw?.levelBoxColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(raw.levelBoxColor)
+        ? raw.levelBoxColor
+        : '#ffffff',
+    bgBoxColor:
+      typeof raw?.bgBoxColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(raw.bgBoxColor)
+        ? raw.bgBoxColor
+        : '#ffffff',
+    levels:
+      raw?.levels && typeof raw.levels === 'object'
+        ? raw.levels
+        : {},
+  };
 }
 
 function loadProfiles(): ProfilesStore {
   try {
-    const raw = localStorage.getItem(PROFILES_KEY);
+    const raw =
+      localStorage.getItem(PROFILES_KEY) ??
+      localStorage.getItem(LEGACY_PROFILES_KEY);
     if (!raw) return {};
     const parsed = JSON.parse(raw) as ProfilesStore;
     if (!parsed || typeof parsed !== 'object') return {};
     const normalized: ProfilesStore = {};
-    for (const [k, entry] of Object.entries(parsed)) {
+    for (const entry of Object.values(parsed)) {
       if (
         entry &&
         typeof entry.nickname === 'string' &&
         !containsProfanity(entry.nickname) &&
         entry.data
       ) {
-        normalized[k] = {
-          nickname: entry.nickname,
-          data: {
-            selectedCharacter:
-              entry.data.selectedCharacter &&
-              ['businessman', 'mario', 'luigi', 'duck'].includes(entry.data.selectedCharacter)
-                ? entry.data.selectedCharacter
-                : 'businessman',
-            unlockedLevel:
-              typeof entry.data.unlockedLevel === 'number'
-                ? Math.max(1, Math.min(40, entry.data.unlockedLevel))
-                : 1,
-            unlockAll: Boolean(entry.data.unlockAll),
-            hardMode: Boolean(entry.data.hardMode),
-            muted: Boolean(entry.data.muted),
-            homeBgColor:
-              typeof entry.data.homeBgColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(entry.data.homeBgColor)
-                ? entry.data.homeBgColor
-                : '#f8fafc',
-            homeBgScene:
-              entry.data.homeBgScene && ['none', 'meadow', 'canyon', 'frost', 'obsidian'].includes(entry.data.homeBgScene)
-                ? entry.data.homeBgScene
-                : 'none',
-            charBoxColor:
-              typeof entry.data.charBoxColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(entry.data.charBoxColor)
-                ? entry.data.charBoxColor
-                : '#ffffff',
-            levelBoxColor:
-              typeof entry.data.levelBoxColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(entry.data.levelBoxColor)
-                ? entry.data.levelBoxColor
-                : '#ffffff',
-            bgBoxColor:
-              typeof entry.data.bgBoxColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(entry.data.bgBoxColor)
-                ? entry.data.bgBoxColor
-                : '#ffffff',
-            levels:
-              entry.data.levels && typeof entry.data.levels === 'object'
-                ? entry.data.levels
-                : {},
-          },
+        const key = normalizeKey(entry.nickname);
+        if (!key) continue;
+        normalized[key] = {
+          nickname: entry.nickname.trim().replace(/\s+/g, ' '),
+          data: sanitizeSaveData(entry.data),
         };
       }
     }
     return normalized;
   } catch {
     return {};
+  }
+}
+
+function persistProfiles(store: ProfilesStore) {
+  try {
+    localStorage.setItem(PROFILES_KEY, JSON.stringify(store));
+  } catch {
+    // Ignore storage quota errors
   }
 }
 
@@ -111,11 +128,7 @@ export default function App() {
   }, [saveData.muted]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem(PROFILES_KEY, JSON.stringify(profiles));
-    } catch {
-      // Ignore storage quota errors
-    }
+    persistProfiles(profiles);
   }, [profiles]);
 
   const updateActiveSave = useCallback(
@@ -124,13 +137,15 @@ export default function App() {
       setProfiles((prev) => {
         const current = prev[activeProfileKey];
         if (!current) return prev;
-        return {
+        const next: ProfilesStore = {
           ...prev,
           [activeProfileKey]: {
             ...current,
             data: updater(current.data),
           },
         };
+        persistProfiles(next);
+        return next;
       });
     },
     [activeProfileKey]
@@ -143,19 +158,33 @@ export default function App() {
         return 'Please choose a friendly nickname with no swear words.';
       }
       const key = normalizeKey(cleaned);
+      const latestStored = loadProfiles();
+      const existing = profiles[key] ?? latestStored[key];
 
-      if (isNewMode && profiles[key]) {
-        return `Nickname "${profiles[key].nickname}" has already been used.`;
+      if (isNewMode && existing) {
+        return `Nickname "${existing.nickname}" has already been used.`;
       }
 
-      if (!profiles[key]) {
-        setProfiles((prev) => ({
-          ...prev,
-          [key]: {
-            nickname: cleaned,
-            data: { ...DEFAULT_SAVE },
-          },
-        }));
+      if (existing) {
+        if (!profiles[key]) {
+          setProfiles((prev) => {
+            const next = { ...latestStored, ...prev, [key]: existing };
+            persistProfiles(next);
+            return next;
+          });
+        }
+      } else {
+        setProfiles((prev) => {
+          const next: ProfilesStore = {
+            ...prev,
+            [key]: {
+              nickname: cleaned,
+              data: { ...DEFAULT_SAVE },
+            },
+          };
+          persistProfiles(next);
+          return next;
+        });
       }
 
       setActiveProfileKey(key);
