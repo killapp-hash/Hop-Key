@@ -165,3 +165,23 @@ export function generateUniqueNickname(usedNicknames: string[]): string {
 
   return `Player${Math.floor(1000 + Math.random() * 9000)}`;
 }
+
+export function generatePinPassword(): string {
+  return String(Math.floor(1000 + Math.random() * 9000));
+}
+
+export function hashPassword(normalizedKey: string, pw: string): string {
+  const input = `hk_v1:${normalizedKey}:${pw.trim()}`;
+  let h1 = 0x811c9dc5;
+  let h2 = 0x9e3779b9;
+  for (let round = 0; round < 64; round++) {
+    for (let i = 0; i < input.length; i++) {
+      const ch = input.charCodeAt(i);
+      h1 ^= ch + round;
+      h1 = Math.imul(h1, 0x01000193);
+      h2 ^= ch ^ (h1 >>> 13);
+      h2 = Math.imul(h2, 0x85ebca6b);
+    }
+  }
+  return `${(h1 >>> 0).toString(16).padStart(8, '0')}${(h2 >>> 0).toString(16).padStart(8, '0')}`;
+}

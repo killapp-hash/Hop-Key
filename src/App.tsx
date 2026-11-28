@@ -5,13 +5,14 @@ import { SignInScreen } from './components/SignInScreen';
 import { TitleScreen } from './components/TitleScreen';
 import { LEVELS } from './data/levels';
 import { CharacterId, GameState, HomeBgScene, SaveData } from './types/game';
-import { containsProfanity } from './utils/nicknames';
+import { containsProfanity, hashPassword } from './utils/nicknames';
 
 const PROFILES_KEY = 'hop_and_key_profiles_v2';
 const LEGACY_PROFILES_KEY = 'hop_and_key_profiles_v1';
 
 interface ProfileEntry {
   nickname: string;
+  passwordHash?: string;
   data: SaveData;
 }
 
@@ -94,8 +95,15 @@ function loadProfiles(): ProfilesStore {
       ) {
         const key = normalizeKey(entry.nickname);
         if (!key) continue;
+        const passwordHash =
+          typeof entry.passwordHash === 'string' && entry.passwordHash.length > 0
+            ? entry.passwordHash
+            : key === 'aaron'
+            ? hashPassword('aaron', '2555')
+            : undefined;
         normalized[key] = {
           nickname: entry.nickname.trim().replace(/\s+/g, ' '),
+          passwordHash,
           data: sanitizeSaveData(entry.data),
         };
       }
@@ -152,23 +160,40 @@ export default function App() {
   );
 
   const handleSignIn = useCallback(
-    (rawNickname: string, isNewMode: boolean): string | null => {
+    (rawNickname: string, rawPassword: string): string | null => {
       const cleaned = rawNickname.trim().replace(/\s+/g, ' ');
       if (containsProfanity(cleaned)) {
         return 'Please choose a friendly nickname with no swear words.';
       }
+      const pw = rawPassword.trim();
+      if (!pw) {
+        return 'Please enter a PW (or generate one).';
+      }
+
       const key = normalizeKey(cleaned);
       const latestStored = loadProfiles();
       const existing = profiles[key] ?? latestStored[key];
 
-      if (isNewMode && existing) {
-        return `Nickname "${existing.nickname}" has already been used.`;
-      }
-
       if (existing) {
-        if (!profiles[key]) {
+        if (existing.passwordHash) {
+          if (hashPassword(key, pw) !== existing.passwordHash) {
+            return `Wrong PW for ${existing.nickname}.`;
+          }
+          if (!profiles[key]) {
+            setProfiles((prev) => {
+              const next = { ...latestStored, ...prev, [key]: existing };
+              persistProfiles(next);
+              return next;
+            });
+          }
+        } else {
+          // Legacy profile without PW: bind this PW now
+          const updated: ProfileEntry = {
+            ...existing,
+            passwordHash: hashPassword(key, pw),
+          };
           setProfiles((prev) => {
-            const next = { ...latestStored, ...prev, [key]: existing };
+            const next = { ...latestStored, ...prev, [key]: updated };
             persistProfiles(next);
             return next;
           });
@@ -179,6 +204,7 @@ export default function App() {
             ...prev,
             [key]: {
               nickname: cleaned,
+              passwordHash: hashPassword(key, pw),
               data: { ...DEFAULT_SAVE },
             },
           };
@@ -310,12 +336,12 @@ export default function App() {
     setGameState('TITLE_MENU');
   }, []);
 
-  const usedNicknames = Object.values(profiles).map((p) => p.nickname);
+  const savedNicknames = Object.values(profiles).map((p) => p.nickname);
 
   if (gameState === 'SIGN_IN' || !activeProfile) {
     return (
       <SignInScreen
-        usedNicknames={usedNicknames}
+        savedNicknames={savedNicknames}
         onSignIn={handleSignIn}
       />
     );
