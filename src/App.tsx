@@ -281,13 +281,12 @@ export default function App() {
     setGameState('TITLE_MENU');
   }, []);
 
-  const existingNicknames = Object.values(profiles).map((p) => p.nickname);
+  const usedNicknames = Object.values(profiles).map((p) => p.nickname);
 
   if (gameState === 'SIGN_IN' || !activeProfile) {
     return (
       <SignInScreen
-        existingNicknames={existingNicknames}
-        usedNicknames={existingNicknames}
+        usedNicknames={usedNicknames}
         onSignIn={handleSignIn}
       />
     );

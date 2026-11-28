@@ -84,8 +84,10 @@ export interface MovingPlatform {
   h: number;
   startX: number;
   startY: number;
-  axis: 'x' | 'y';
+  axis: 'x' | 'y' | 'xy';
   rangePx: number;
+  rangeYPx: number;
+  travelPx: number;
   speedPx: number;
   t: number;
   dx: number;
@@ -212,20 +214,26 @@ export function createLevelRuntime(level: LevelDef): LevelRuntime {
     }
   }
 
-  const movingPlatforms: MovingPlatform[] = (level.movingPlatforms ?? []).map((mp) => ({
-    x: mp.x * TILE,
-    y: mp.y * TILE,
-    w: mp.w * TILE,
-    h: 6,
-    startX: mp.x * TILE,
-    startY: mp.y * TILE,
-    axis: mp.axis,
-    rangePx: mp.range * TILE,
-    speedPx: mp.speed * TILE,
-    t: 0,
-    dx: 0,
-    dy: 0,
-  }));
+  const movingPlatforms: MovingPlatform[] = (level.movingPlatforms ?? []).map((mp) => {
+    const rangePx = mp.axis === 'y' ? 0 : mp.range * TILE;
+    const rangeYPx = mp.axis === 'y' ? mp.range * TILE : (mp.rangeY ?? 0) * TILE;
+    return {
+      x: mp.x * TILE,
+      y: mp.y * TILE,
+      w: mp.w * TILE,
+      h: 6,
+      startX: mp.x * TILE,
+      startY: mp.y * TILE,
+      axis: mp.axis,
+      rangePx,
+      rangeYPx,
+      travelPx: Math.hypot(rangePx, rangeYPx),
+      speedPx: mp.speed * TILE,
+      t: 0,
+      dx: 0,
+      dy: 0,
+    };
+  });
 
   return {
     level,
@@ -381,15 +389,12 @@ export function stepLevel(
   for (const mp of rt.movingPlatforms) {
     const prevX = mp.x;
     const prevY = mp.y;
-    if (mp.rangePx > 0) {
-      mp.t += (mp.speedPx * dt) / mp.rangePx;
+    if (mp.travelPx > 0) {
+      mp.t += (mp.speedPx * dt) / mp.travelPx;
       // Smooth ping-pong triangle-sine wave
       const norm = 0.5 - 0.5 * Math.cos(mp.t * Math.PI);
-      if (mp.axis === 'x') {
-        mp.x = mp.startX + norm * mp.rangePx;
-      } else {
-        mp.y = mp.startY + norm * mp.rangePx;
-      }
+      mp.x = mp.startX + norm * mp.rangePx;
+      mp.y = mp.startY + norm * mp.rangeYPx;
     }
     mp.dx = mp.x - prevX;
     mp.dy = mp.y - prevY;

@@ -196,7 +196,8 @@ function drawBackground(ctx: CanvasRenderingContext2D, rt: LevelRuntime) {
 export function renderLevel(
   ctx: CanvasRenderingContext2D,
   rt: LevelRuntime,
-  char: CharacterSpec
+  char: CharacterSpec,
+  options?: { hidePlayer?: boolean }
 ) {
   ctx.imageSmoothingEnabled = false;
   drawBackground(ctx, rt);
@@ -465,7 +466,7 @@ export function renderLevel(
 
   // Player
   const p = rt.player;
-  if (!p.dead) {
+  if (!options?.hidePlayer && !p.dead) {
     let frame = char.frames.idle;
     if (!p.onGround) {
       frame = p.vy < 0 ? char.frames.jump : char.frames.fall;

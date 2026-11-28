@@ -9,6 +9,7 @@ interface GameSceneBackdropProps {
   scene: HomeBgScene;
   characterId: CharacterId;
   tintColor: string;
+  hidePlayer?: boolean;
 }
 
 const SCENE_LEVEL_INDEX: Record<Exclude<HomeBgScene, 'none'>, number> = {
@@ -22,6 +23,7 @@ export function GameSceneBackdrop({
   scene,
   characterId,
   tintColor,
+  hidePlayer = false,
 }: GameSceneBackdropProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
@@ -46,21 +48,21 @@ export function GameSceneBackdrop({
 
       // Gently animate moving platforms in background preview
       for (const mp of rt.movingPlatforms) {
-        if (mp.rangePx > 0) {
-          mp.t += (mp.speedPx * dt) / mp.rangePx;
+        if (mp.travelPx > 0) {
+          mp.t += (mp.speedPx * dt) / mp.travelPx;
           const norm = 0.5 - 0.5 * Math.cos(mp.t * Math.PI);
-          if (mp.axis === 'x') mp.x = mp.startX + norm * mp.rangePx;
-          else mp.y = mp.startY + norm * mp.rangePx;
+          mp.x = mp.startX + norm * mp.rangePx;
+          mp.y = mp.startY + norm * mp.rangeYPx;
         }
       }
 
-      renderLevel(ctx, rt, char);
+      renderLevel(ctx, rt, char, { hidePlayer });
       rafId = requestAnimationFrame(loop);
     };
 
     rafId = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(rafId);
-  }, [scene, characterId]);
+  }, [scene, characterId, hidePlayer]);
 
   if (scene === 'none') return null;
 

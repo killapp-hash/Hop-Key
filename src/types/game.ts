@@ -36,8 +36,9 @@ export interface MovingPlatformDef {
   x: number; // tile x
   y: number; // tile y
   w: number; // width in tiles
-  axis: 'x' | 'y';
-  range: number; // travel distance in tiles (+direction)
+  axis: 'x' | 'y' | 'xy';
+  range: number; // travel distance in tiles (+direction, or x delta for 'xy')
+  rangeY?: number; // vertical travel distance in tiles for 'xy' diagonal platforms
   speed: number; // tiles per second
 }
 

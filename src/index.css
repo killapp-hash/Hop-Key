@@ -10,6 +10,10 @@
   font-family: 'Silkscreen', monospace;
 }
 
+.font-graffiti {
+  font-family: 'Rubik Spray Paint', system-ui, cursive;
+}
+
 .pixelated {
   image-rendering: pixelated;
   image-rendering: crisp-edges;

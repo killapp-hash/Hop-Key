@@ -1,21 +1,17 @@
-import { Sparkles, ArrowRight, UserCheck } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { FormEvent, useState } from 'react';
-import { CHARACTERS } from '../data/characters';
 import { generateUniqueNickname, validateNickname } from '../utils/nicknames';
-import { PixelSprite } from './PixelSprite';
+import { GameSceneBackdrop } from './GameSceneBackdrop';
 
 interface SignInScreenProps {
-  existingNicknames: string[];
   usedNicknames: string[];
   onSignIn: (nickname: string, isNewMode: boolean) => string | null;
 }
 
 export function SignInScreen({
-  existingNicknames,
   usedNicknames,
   onSignIn,
 }: SignInScreenProps) {
-  const [mode, setMode] = useState<'signin' | 'new'>('signin');
   const [nickname, setNickname] = useState('');
   const [error, setError] = useState<string | null>(null);
 
@@ -27,7 +23,7 @@ export function SignInScreen({
       return;
     }
 
-    const err = onSignIn(check.cleaned, mode === 'new');
+    const err = onSignIn(check.cleaned, false);
     if (err) {
       setError(err);
     } else {
@@ -38,139 +34,82 @@ export function SignInScreen({
   const handleGenerate = () => {
     const generated = generateUniqueNickname(usedNicknames);
     setNickname(generated);
-    setMode('new');
     setError(null);
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col items-center justify-center px-4 py-10">
-      <div className="w-full max-w-md flex flex-col gap-6">
-        {/* Brand Header */}
-        <div className="flex flex-col items-center text-center gap-3">
-          <div className="w-16 h-16 rounded-2xl bg-white border border-slate-200 shadow-sm flex items-center justify-center">
-            <PixelSprite character={CHARACTERS.businessman} scale={3} animate />
+    <div className="min-h-dvh bg-orange-100 text-white flex flex-col justify-between items-start px-3 pt-4 pb-1 sm:px-4 sm:pt-6 sm:pb-1.5 relative overflow-hidden">
+      <GameSceneBackdrop
+        scene="canyon"
+        characterId="businessman"
+        tintColor="#f8fafc"
+        hidePlayer
+      />
+
+      {/* Top Graffiti Logo (exact photo cutout without background or bubbles) */}
+      <header className="relative z-10 w-full flex justify-center pt-1 sm:pt-2 pointer-events-none select-none">
+        <img
+          src="/assets/aistudio/hop_and_key_logo.png"
+          alt="HOP AND KEY"
+          className="w-full max-w-3xl h-auto select-none drop-shadow-[0_6px_12px_rgba(15,23,42,0.45)]"
+        />
+      </header>
+
+      {/* Very Bottom Left Black Square Box */}
+      <form
+        onSubmit={handleSubmit}
+        className="relative z-10 bg-black border border-neutral-800 rounded-none px-2.5 py-1.5 flex flex-col items-start gap-1 text-left"
+      >
+        {error && (
+          <div
+            role="alert"
+            className="text-red-400 text-[10px] font-semibold leading-tight"
+          >
+            {error}
           </div>
-          <div>
-            <h1 className="font-pixel text-2xl text-slate-900 tracking-tight">
-              Hop &amp; Key
-            </h1>
-            <p className="text-sm text-slate-600 mt-1">
-              Sign in with your nickname to save and load your 40-level progress.
-            </p>
-          </div>
+        )}
+
+        <div className="flex items-center gap-1.5">
+          <label
+            htmlFor="nickname-input"
+            className="text-[11px] font-semibold text-white whitespace-nowrap shrink-0"
+          >
+            Nickname:
+          </label>
+          <input
+            id="nickname-input"
+            type="text"
+            value={nickname}
+            onChange={(e) => {
+              setNickname(e.target.value);
+              if (error) setError(null);
+            }}
+            placeholder="Aaron"
+            maxLength={18}
+            autoFocus
+            className="w-28 sm:w-32 h-5 px-1 bg-transparent border-b border-white/85 focus:border-amber-400 text-white placeholder:text-neutral-500 text-[11px] focus:outline-none rounded-none"
+          />
+          <button
+            type="submit"
+            aria-label="Play game"
+            className="h-5 px-1 text-amber-300 hover:text-amber-200 text-[11px] font-bold flex items-center gap-0.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <span>Play</span>
+            <ChevronRight className="w-3 h-3 stroke-[2.5]" />
+          </button>
         </div>
 
-        {/* Sign-In Card */}
-        <div className="bg-white border border-slate-200 rounded-2xl shadow-sm p-6 flex flex-col gap-5">
-          {/* Mode Toggle */}
-          <div className="grid grid-cols-2 gap-1 p-1 bg-slate-100 rounded-lg border border-slate-200">
-            <button
-              type="button"
-              onClick={() => {
-                setMode('signin');
-                setError(null);
-              }}
-              className={`h-9 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
-                mode === 'signin'
-                  ? 'bg-white text-slate-900 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              Sign In
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setMode('new');
-                setError(null);
-              }}
-              className={`h-9 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
-                mode === 'new'
-                  ? 'bg-white text-slate-900 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              New Nickname
-            </button>
-          </div>
-
-          <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="nickname-input" className="text-sm font-semibold text-slate-800">
-                Nickname
-              </label>
-              <input
-                id="nickname-input"
-                type="text"
-                value={nickname}
-                onChange={(e) => {
-                  setNickname(e.target.value);
-                  if (error) setError(null);
-                }}
-                placeholder="e.g. Aaron"
-                maxLength={18}
-                autoFocus
-                className="h-11 px-3.5 rounded-lg border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-amber-400"
-              />
-              <p className="text-xs text-slate-500">
-                {mode === 'signin'
-                  ? 'Enter your nickname to play and keep your progress.'
-                  : 'Create a unique nickname. Already-used or inappropriate names are blocked.'}
-              </p>
-            </div>
-
-            {error && (
-              <div
-                role="alert"
-                className="px-3 py-2.5 rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs font-medium"
-              >
-                {error}
-              </div>
-            )}
-
-            <div className="flex flex-col sm:flex-row gap-2.5">
-              <button
-                type="button"
-                onClick={handleGenerate}
-                className="h-10 px-4 rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-                <span>Generate Nickname</span>
-              </button>
-
-              <button
-                type="submit"
-                className="flex-1 h-10 px-4 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-sm font-semibold flex items-center justify-center gap-2 transition-colors whitespace-nowrap cursor-pointer"
-              >
-                <span>{mode === 'new' ? 'Create & Play' : 'Play Game'}</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
-            </div>
-          </form>
-
-          {/* Saved Profiles Quick-Pick */}
-          {existingNicknames.length > 0 && (
-            <div className="border-t border-slate-200 pt-4 flex flex-col gap-2">
-              <div className="text-xs font-medium text-slate-500">
-                Saved Players
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {existingNicknames.map((name) => (
-                  <button
-                    key={name}
-                    type="button"
-                    onClick={() => onSignIn(name, false)}
-                    className="h-9 px-3 rounded-lg border border-slate-200 bg-slate-50 hover:bg-amber-50 hover:border-amber-300 text-slate-800 text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
-                  >
-                    <UserCheck className="w-3.5 h-3.5 text-emerald-600" />
-                    <span>{name}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
+        <p className="text-[9px] text-neutral-300 leading-tight text-left">
+          If you don&apos;t have a nickname,{' '}
+          <button
+            type="button"
+            onClick={handleGenerate}
+            className="underline font-semibold text-amber-300 hover:text-amber-200 cursor-pointer"
+          >
+            generate one
+          </button>
+        </p>
+      </form>
     </div>
   );
 }
