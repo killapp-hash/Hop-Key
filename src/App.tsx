@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { Lock } from 'lucide-react';
+import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { arcadeMusic } from './audio/music';
 import { sfx } from './audio/sfx';
 import { GameView } from './components/GameView';
@@ -143,6 +144,9 @@ export default function App() {
   const [activeProfileKey, setActiveProfileKey] = useState<string | null>(null);
   const [gameState, setGameState] = useState<GameState>('SIGN_IN');
   const [activeLevelId, setActiveLevelId] = useState<number>(1);
+  const [lv95PwOpen, setLv95PwOpen] = useState(false);
+  const [lv95PwInput, setLv95PwInput] = useState('');
+  const [lv95PwError, setLv95PwError] = useState<string | null>(null);
 
   const activeProfile = activeProfileKey ? profiles[activeProfileKey] : null;
   const saveData: SaveData = activeProfile?.data ?? DEFAULT_SAVE;
@@ -332,10 +336,23 @@ export default function App() {
     }));
   }, [updateActiveSave]);
 
-  const handleStartLevel = useCallback((levelId: number) => {
+  const openLevelWithGate = useCallback((levelId: number) => {
+    if (levelId === 95) {
+      setLv95PwInput('');
+      setLv95PwError(null);
+      setLv95PwOpen(true);
+      return;
+    }
     setActiveLevelId(levelId);
     setGameState('PLAYING');
   }, []);
+
+  const handleStartLevel = useCallback(
+    (levelId: number) => {
+      openLevelWithGate(levelId);
+    },
+    [openLevelWithGate]
+  );
 
   const handleRecordClear = useCallback(
     (levelId: number, coinsCollected: number, timeMs: number) => {
@@ -377,9 +394,24 @@ export default function App() {
 
   const handleNextLevel = useCallback(() => {
     const nextId = Math.min(LEVELS.length, activeLevelId + 1);
-    setActiveLevelId(nextId);
-    setGameState('PLAYING');
-  }, [activeLevelId]);
+    openLevelWithGate(nextId);
+  }, [activeLevelId, openLevelWithGate]);
+
+  const handleSubmitLv95Pw = useCallback(
+    (e: FormEvent) => {
+      e.preventDefault();
+      if (lv95PwInput.trim() === '4444') {
+        setLv95PwOpen(false);
+        setLv95PwInput('');
+        setLv95PwError(null);
+        setActiveLevelId(95);
+        setGameState('PLAYING');
+      } else {
+        setLv95PwError('Wrong PW. Try again.');
+      }
+    },
+    [lv95PwInput]
+  );
 
   const handleBackToMenu = useCallback(() => {
     setGameState('TITLE_MENU');
@@ -396,45 +428,120 @@ export default function App() {
     );
   }
 
+  const currentLevel = LEVELS.find((l) => l.id === activeLevelId) ?? LEVELS[0];
+
+  const pwModal = lv95PwOpen ? (
+    <div
+      className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="lv95-pw-title"
+    >
+      <form
+        onSubmit={handleSubmitLv95Pw}
+        className="w-full max-w-sm rounded-2xl border border-slate-700 bg-slate-900 text-slate-100 p-6 shadow-2xl flex flex-col gap-4"
+      >
+        <div className="flex items-center gap-2.5 text-amber-400">
+          <div className="w-9 h-9 rounded-lg bg-amber-500/15 border border-amber-400/40 flex items-center justify-center shrink-0">
+            <Lock className="w-4 h-4" />
+          </div>
+          <div>
+            <h2 id="lv95-pw-title" className="font-pixel text-base text-amber-400">
+              Level 95 Locked
+            </h2>
+            <p className="text-xs text-slate-400">Enter PW to play Photosphere Gate</p>
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="lv95-pw-input" className="text-xs font-medium text-slate-300">
+            PW
+          </label>
+          <input
+            id="lv95-pw-input"
+            type="password"
+            inputMode="numeric"
+            autoFocus
+            maxLength={12}
+            value={lv95PwInput}
+            onChange={(e) => {
+              setLv95PwInput(e.target.value);
+              if (lv95PwError) setLv95PwError(null);
+            }}
+            placeholder="Enter PW"
+            className="h-10 px-3 rounded-lg border border-slate-700 bg-slate-950 text-slate-100 text-sm tracking-widest focus:outline-none focus:border-amber-400"
+          />
+          {lv95PwError && (
+            <p className="text-xs text-red-400">{lv95PwError}</p>
+          )}
+        </div>
+
+        <div className="flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => {
+              setLv95PwOpen(false);
+              setLv95PwInput('');
+              setLv95PwError(null);
+            }}
+            className="flex-1 h-10 rounded-lg border border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm font-medium cursor-pointer"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            className="flex-1 h-10 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-sm font-semibold cursor-pointer"
+          >
+            Unlock Lv 95
+          </button>
+        </div>
+      </form>
+    </div>
+  ) : null;
+
   if (gameState === 'TITLE_MENU') {
     return (
-      <TitleScreen
-        nickname={activeProfile.nickname}
-        saveData={saveData}
-        onSelectCharacter={handleSelectCharacter}
-        onStartLevel={handleStartLevel}
-        onToggleHardMode={handleToggleHardMode}
-        onToggleUnlockAll={handleToggleUnlockAll}
-        onToggleMute={handleToggleMute}
-        onToggleMusic={handleToggleMusic}
-        onChangeBgColor={handleChangeBgColor}
-        onChangeBgScene={handleChangeBgScene}
-        onChangeBoxColors={handleChangeBoxColors}
-        onResetAppearance={handleResetAppearance}
-        onResetProgress={handleResetProgress}
-        onSignOut={handleSignOut}
-      />
+      <>
+        <TitleScreen
+          nickname={activeProfile.nickname}
+          saveData={saveData}
+          onSelectCharacter={handleSelectCharacter}
+          onStartLevel={handleStartLevel}
+          onToggleHardMode={handleToggleHardMode}
+          onToggleUnlockAll={handleToggleUnlockAll}
+          onToggleMute={handleToggleMute}
+          onToggleMusic={handleToggleMusic}
+          onChangeBgColor={handleChangeBgColor}
+          onChangeBgScene={handleChangeBgScene}
+          onChangeBoxColors={handleChangeBoxColors}
+          onResetAppearance={handleResetAppearance}
+          onResetProgress={handleResetProgress}
+          onSignOut={handleSignOut}
+        />
+        {pwModal}
+      </>
     );
   }
 
-  const currentLevel = LEVELS.find((l) => l.id === activeLevelId) ?? LEVELS[0];
-
   return (
-    <GameView
-      level={currentLevel}
-      characterId={saveData.selectedCharacter}
-      hardMode={saveData.hardMode}
-      muted={saveData.muted}
-      musicEnabled={saveData.musicEnabled}
-      gameState={gameState}
-      onSetGameState={setGameState}
-      onSelectCharacter={handleSelectCharacter}
-      onToggleMute={handleToggleMute}
-      onToggleMusic={handleToggleMusic}
-      onRecordClear={handleRecordClear}
-      onLevelComplete={handleLevelComplete}
-      onNextLevel={handleNextLevel}
-      onBackToMenu={handleBackToMenu}
-    />
+    <>
+      <GameView
+        level={currentLevel}
+        characterId={saveData.selectedCharacter}
+        hardMode={saveData.hardMode}
+        muted={saveData.muted}
+        musicEnabled={saveData.musicEnabled}
+        gameState={gameState}
+        onSetGameState={setGameState}
+        onSelectCharacter={handleSelectCharacter}
+        onToggleMute={handleToggleMute}
+        onToggleMusic={handleToggleMusic}
+        onRecordClear={handleRecordClear}
+        onLevelComplete={handleLevelComplete}
+        onNextLevel={handleNextLevel}
+        onBackToMenu={handleBackToMenu}
+      />
+      {pwModal}
+    </>
   );
 }

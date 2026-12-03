@@ -1,6 +1,7 @@
 import {
   Check,
   Image,
+  Lock,
   LogOut,
   Music,
   Palette,
@@ -419,6 +420,9 @@ export function TitleScreen({
                     <span className="absolute -bottom-1 px-1 rounded bg-amber-400 text-slate-950 text-[8px] font-bold leading-tight uppercase">
                       Bonus
                     </span>
+                  )}
+                  {lvl.id === 95 && (
+                    <Lock className="w-3 h-3 absolute top-1 left-1 opacity-75" aria-hidden="true" />
                   )}
                   {completed && (
                     <Check className="w-3 h-3 absolute top-1 right-1 opacity-80" aria-hidden="true" />
