@@ -17,6 +17,7 @@ const SPRING_VEL = -420;
 export interface InputState {
   left: boolean;
   right: boolean;
+  down?: boolean;
   jumpHeld: boolean;
   jumpJustPressed: boolean;
 }
@@ -557,12 +558,15 @@ export function stepLevel(
     p.springLaunched = false;
   }
 
-  // Gravity (with Chicken/Duck subtle flutter when holding jump while falling)
+  // Gravity (with Chicken/Duck subtle flutter when holding jump while falling, or fast-fall on down)
   let g = p.vy < 0 ? GRAVITY_UP : GRAVITY_DOWN;
   let maxFall = MAX_FALL_SPEED;
   if (p.vy > 0 && input.jumpHeld && char.glideGravityMult < 1) {
     g *= char.glideGravityMult;
     maxFall = 95;
+  } else if (input.down && p.vy >= 0) {
+    g *= 1.45;
+    maxFall = 340;
   }
   p.vy = Math.min(maxFall, p.vy + g * dt);
 
@@ -604,7 +608,10 @@ export function stepLevel(
     const bottomTy = Math.floor((p.y + p.h) / TILE);
     for (let tx = minTxY; tx <= maxTxY; tx++) {
       const solid = isTileSolid(rt, tx, bottomTy);
-      const oneWay = isTileOneWay(rt, tx, bottomTy) && prevBottom <= bottomTy * TILE + 3;
+      const oneWay =
+        !input.down &&
+        isTileOneWay(rt, tx, bottomTy) &&
+        prevBottom <= bottomTy * TILE + 3;
       if (solid || oneWay) {
         p.y = bottomTy * TILE - p.h;
         if (!wasOnGround && p.vy > 140) {

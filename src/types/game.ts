@@ -89,6 +89,7 @@ export interface SaveData {
   unlockedLevel: number; // 1..100
   unlockAll: boolean;
   hardMode: boolean;
+  touchMode: boolean;
   muted: boolean;
   musicEnabled: boolean;
   homeBgColor: string;

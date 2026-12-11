@@ -25,6 +25,7 @@ const DEFAULT_SAVE: SaveData = {
   unlockedLevel: 1,
   unlockAll: false,
   hardMode: false,
+  touchMode: false,
   muted: false,
   musicEnabled: true,
   homeBgColor: '#f8fafc',
@@ -52,6 +53,7 @@ function sanitizeSaveData(raw: Partial<SaveData> | undefined): SaveData {
         : 1,
     unlockAll: Boolean(raw?.unlockAll),
     hardMode: Boolean(raw?.hardMode),
+    touchMode: Boolean(raw?.touchMode),
     muted: Boolean(raw?.muted),
     musicEnabled: raw?.musicEnabled !== undefined ? Boolean(raw.musicEnabled) : true,
     homeBgColor:
@@ -270,6 +272,10 @@ export default function App() {
     updateActiveSave((prev) => ({ ...prev, hardMode: !prev.hardMode }));
   }, [updateActiveSave]);
 
+  const handleToggleTouchMode = useCallback(() => {
+    updateActiveSave((prev) => ({ ...prev, touchMode: !prev.touchMode }));
+  }, [updateActiveSave]);
+
   const handleToggleUnlockAll = useCallback(() => {
     updateActiveSave((prev) => ({ ...prev, unlockAll: !prev.unlockAll }));
   }, [updateActiveSave]);
@@ -326,6 +332,7 @@ export default function App() {
       ...DEFAULT_SAVE,
       selectedCharacter: prev.selectedCharacter,
       hardMode: prev.hardMode,
+      touchMode: prev.touchMode,
       muted: prev.muted,
       musicEnabled: prev.musicEnabled,
       homeBgColor: prev.homeBgColor,
@@ -508,6 +515,7 @@ export default function App() {
           onSelectCharacter={handleSelectCharacter}
           onStartLevel={handleStartLevel}
           onToggleHardMode={handleToggleHardMode}
+          onToggleTouchMode={handleToggleTouchMode}
           onToggleUnlockAll={handleToggleUnlockAll}
           onToggleMute={handleToggleMute}
           onToggleMusic={handleToggleMusic}
@@ -529,11 +537,13 @@ export default function App() {
         level={currentLevel}
         characterId={saveData.selectedCharacter}
         hardMode={saveData.hardMode}
+        touchMode={saveData.touchMode}
         muted={saveData.muted}
         musicEnabled={saveData.musicEnabled}
         gameState={gameState}
         onSetGameState={setGameState}
         onSelectCharacter={handleSelectCharacter}
+        onToggleTouchMode={handleToggleTouchMode}
         onToggleMute={handleToggleMute}
         onToggleMusic={handleToggleMusic}
         onRecordClear={handleRecordClear}

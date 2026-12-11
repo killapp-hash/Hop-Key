@@ -7,6 +7,7 @@ import {
   Palette,
   Play,
   RotateCcw,
+  Smartphone,
   Timer,
   Unlock,
   Volume2,
@@ -26,6 +27,7 @@ interface TitleScreenProps {
   onSelectCharacter: (id: CharacterId) => void;
   onStartLevel: (levelId: number) => void;
   onToggleHardMode: () => void;
+  onToggleTouchMode: () => void;
   onToggleUnlockAll: () => void;
   onToggleMute: () => void;
   onToggleMusic: () => void;
@@ -70,6 +72,7 @@ export function TitleScreen({
   onSelectCharacter,
   onStartLevel,
   onToggleHardMode,
+  onToggleTouchMode,
   onToggleUnlockAll,
   onToggleMute,
   onToggleMusic,
@@ -258,23 +261,43 @@ export function TitleScreen({
               Select Character
             </h2>
 
-            <button
-              type="button"
-              onClick={onToggleHardMode}
-              aria-pressed={saveData.hardMode}
-              className={`h-10 px-4 rounded-lg border text-xs font-semibold flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                saveData.hardMode
-                  ? 'bg-red-600/90 border-red-500 text-white'
-                  : charDark
-                  ? 'bg-white/10 border-white/20 text-white hover:bg-white/20'
-                  : hasSceneBg
-                  ? 'bg-white/45 border-white/60 text-slate-900 hover:bg-white/65'
-                  : 'bg-slate-50 border-slate-300 text-slate-700 hover:bg-slate-100'
-              }`}
-            >
-              <Timer className="w-4 h-4" />
-              <span>Hard Mode (15s): {saveData.hardMode ? 'ON' : 'OFF'}</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={onToggleTouchMode}
+                aria-pressed={saveData.touchMode}
+                className={`h-10 px-4 rounded-lg border text-xs font-semibold flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  saveData.touchMode
+                    ? 'bg-amber-500/90 border-amber-500 text-slate-950'
+                    : charDark
+                    ? 'bg-white/10 border-white/20 text-white hover:bg-white/20'
+                    : hasSceneBg
+                    ? 'bg-white/45 border-white/60 text-slate-900 hover:bg-white/65'
+                    : 'bg-slate-50 border-slate-300 text-slate-700 hover:bg-slate-100'
+                }`}
+              >
+                <Smartphone className="w-4 h-4" />
+                <span>Touchscreen (8-Way): {saveData.touchMode ? 'ON' : 'OFF'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={onToggleHardMode}
+                aria-pressed={saveData.hardMode}
+                className={`h-10 px-4 rounded-lg border text-xs font-semibold flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  saveData.hardMode
+                    ? 'bg-red-600/90 border-red-500 text-white'
+                    : charDark
+                    ? 'bg-white/10 border-white/20 text-white hover:bg-white/20'
+                    : hasSceneBg
+                    ? 'bg-white/45 border-white/60 text-slate-900 hover:bg-white/65'
+                    : 'bg-slate-50 border-slate-300 text-slate-700 hover:bg-slate-100'
+                }`}
+              >
+                <Timer className="w-4 h-4" />
+                <span>Hard Mode (15s): {saveData.hardMode ? 'ON' : 'OFF'}</span>
+              </button>
+            </div>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">

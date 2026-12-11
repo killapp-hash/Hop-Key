@@ -1,12 +1,18 @@
 import {
+  ArrowDown,
+  ArrowDownLeft,
+  ArrowDownRight,
   ArrowLeft,
   ArrowRight,
   ArrowUp,
+  ArrowUpLeft,
+  ArrowUpRight,
   ChevronLeft,
   Music,
   Pause,
   Play,
   RotateCcw,
+  Smartphone,
   Trophy,
   Volume2,
   VolumeX,
@@ -33,11 +39,13 @@ interface GameViewProps {
   level: LevelDef;
   characterId: CharacterId;
   hardMode: boolean;
+  touchMode: boolean;
   muted: boolean;
   musicEnabled: boolean;
   gameState: GameState;
   onSetGameState: (state: GameState) => void;
   onSelectCharacter: (id: CharacterId) => void;
+  onToggleTouchMode: () => void;
   onToggleMute: () => void;
   onToggleMusic: () => void;
   onRecordClear: (levelId: number, coinsCollected: number, timeMs: number) => void;
@@ -61,15 +69,37 @@ function formatTime(ms: number): string {
 
 const HARD_MODE_LIMIT_MS = 15000;
 
+type Dir8 = 'ul' | 'u' | 'ur' | 'l' | 'r' | 'dl' | 'd' | 'dr';
+
+const DIR8_BUTTONS: {
+  dir: Dir8;
+  label: string;
+  left?: boolean;
+  right?: boolean;
+  up?: boolean;
+  down?: boolean;
+}[] = [
+  { dir: 'ul', label: 'Jump Left', left: true, up: true },
+  { dir: 'u', label: 'Jump Up', up: true },
+  { dir: 'ur', label: 'Jump Right', right: true, up: true },
+  { dir: 'l', label: 'Move Left', left: true },
+  { dir: 'r', label: 'Move Right', right: true },
+  { dir: 'dl', label: 'Drop Left', left: true, down: true },
+  { dir: 'd', label: 'Drop Down', down: true },
+  { dir: 'dr', label: 'Drop Right', right: true, down: true },
+];
+
 export function GameView({
   level,
   characterId,
   hardMode,
+  touchMode,
   muted,
   musicEnabled,
   gameState,
   onSetGameState,
   onSelectCharacter,
+  onToggleTouchMode,
   onToggleMute,
   onToggleMusic,
   onRecordClear,
@@ -83,9 +113,19 @@ export function GameView({
   const keysRef = useRef({
     left: false,
     right: false,
+    down: false,
     jumpHeld: false,
     jumpJustPressed: false,
   });
+  const kbKeysRef = useRef({
+    left: false,
+    right: false,
+    down: false,
+    jumpHeld: false,
+  });
+  const activePointersRef = useRef<Map<number, Dir8>>(new Map());
+  const [pressedDirs, setPressedDirs] = useState<Dir8[]>([]);
+
   const gameStateRef = useRef(gameState);
   gameStateRef.current = gameState;
 
@@ -104,11 +144,53 @@ export function GameView({
   });
   const [charPickerOpen, setCharPickerOpen] = useState(false);
 
+  const syncMergedInputs = useCallback((triggerJump = false) => {
+    let tLeft = false;
+    let tRight = false;
+    let tDown = false;
+    let tJump = false;
+    const uniqueDirs = new Set<Dir8>();
+
+    for (const dir of activePointersRef.current.values()) {
+      uniqueDirs.add(dir);
+      if (dir === 'ul' || dir === 'l' || dir === 'dl') tLeft = true;
+      if (dir === 'ur' || dir === 'r' || dir === 'dr') tRight = true;
+      if (dir === 'ul' || dir === 'u' || dir === 'ur') tJump = true;
+      if (dir === 'dl' || dir === 'd' || dir === 'dr') tDown = true;
+    }
+
+    const kb = kbKeysRef.current;
+    keysRef.current.left = kb.left || tLeft;
+    keysRef.current.right = kb.right || tRight;
+    keysRef.current.down = kb.down || tDown;
+    keysRef.current.jumpHeld = kb.jumpHeld || tJump;
+    if (triggerJump) {
+      keysRef.current.jumpJustPressed = true;
+    }
+    setPressedDirs(Array.from(uniqueDirs));
+  }, []);
+
+  const clearTouchPointers = useCallback(() => {
+    if (activePointersRef.current.size > 0) {
+      activePointersRef.current.clear();
+      syncMergedInputs(false);
+    }
+  }, [syncMergedInputs]);
+
+  useEffect(() => {
+    if (!touchMode) {
+      clearTouchPointers();
+    }
+  }, [touchMode, clearTouchPointers]);
+
   const resetRuntime = useCallback(() => {
     const fresh = createLevelRuntime(level);
     runtimeRef.current = fresh;
     wonRecordedRef.current = false;
+    activePointersRef.current.clear();
+    setPressedDirs([]);
     keysRef.current.jumpJustPressed = false;
+    syncMergedInputs(false);
     setHud({
       coins: 0,
       totalCoins: totalCoinValue(fresh),
@@ -119,16 +201,20 @@ export function GameView({
     if (gameStateRef.current !== 'PLAYING') {
       onSetGameState('PLAYING');
     }
-  }, [level, onSetGameState]);
+  }, [level, onSetGameState, syncMergedInputs]);
 
   // Re-initialize whenever level changes
   useEffect(() => {
     const fresh = createLevelRuntime(level);
     runtimeRef.current = fresh;
     wonRecordedRef.current = false;
+    kbKeysRef.current = { left: false, right: false, down: false, jumpHeld: false };
+    activePointersRef.current.clear();
+    setPressedDirs([]);
     keysRef.current = {
       left: false,
       right: false,
+      down: false,
       jumpHeld: false,
       jumpJustPressed: false,
     };
@@ -173,27 +259,50 @@ export function GameView({
         return;
       }
 
-      if (k === 'arrowleft' || k === 'a') keysRef.current.left = true;
-      if (k === 'arrowright' || k === 'd') keysRef.current.right = true;
+      if (k === 'arrowleft' || k === 'a') {
+        kbKeysRef.current.left = true;
+        syncMergedInputs(false);
+      }
+      if (k === 'arrowright' || k === 'd') {
+        kbKeysRef.current.right = true;
+        syncMergedInputs(false);
+      }
+      if (k === 'arrowdown' || k === 's') {
+        kbKeysRef.current.down = true;
+        syncMergedInputs(false);
+      }
       if (k === 'arrowup' || k === 'w' || e.code === 'Space') {
-        if (!keysRef.current.jumpHeld) {
-          keysRef.current.jumpJustPressed = true;
-        }
-        keysRef.current.jumpHeld = true;
+        const shouldTrigger = !kbKeysRef.current.jumpHeld;
+        kbKeysRef.current.jumpHeld = true;
+        syncMergedInputs(shouldTrigger);
       }
     };
 
     const onKeyUp = (e: KeyboardEvent) => {
       const k = e.key.toLowerCase();
-      if (k === 'arrowleft' || k === 'a') keysRef.current.left = false;
-      if (k === 'arrowright' || k === 'd') keysRef.current.right = false;
+      if (k === 'arrowleft' || k === 'a') {
+        kbKeysRef.current.left = false;
+        syncMergedInputs(false);
+      }
+      if (k === 'arrowright' || k === 'd') {
+        kbKeysRef.current.right = false;
+        syncMergedInputs(false);
+      }
+      if (k === 'arrowdown' || k === 's') {
+        kbKeysRef.current.down = false;
+        syncMergedInputs(false);
+      }
       if (k === 'arrowup' || k === 'w' || e.code === 'Space') {
-        keysRef.current.jumpHeld = false;
+        kbKeysRef.current.jumpHeld = false;
+        syncMergedInputs(false);
       }
     };
 
     const onBlur = () => {
-      keysRef.current = { left: false, right: false, jumpHeld: false, jumpJustPressed: false };
+      kbKeysRef.current = { left: false, right: false, down: false, jumpHeld: false };
+      activePointersRef.current.clear();
+      keysRef.current.jumpJustPressed = false;
+      syncMergedInputs(false);
     };
 
     window.addEventListener('keydown', onKeyDown);
@@ -204,7 +313,7 @@ export function GameView({
       window.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('blur', onBlur);
     };
-  }, [resetRuntime, onSetGameState, onNextLevel]);
+  }, [resetRuntime, onSetGameState, onNextLevel, syncMergedInputs]);
 
   // Fixed-timestep 60Hz game loop
   useEffect(() => {
@@ -401,6 +510,22 @@ export function GameView({
 
             <button
               type="button"
+              onClick={onToggleTouchMode}
+              aria-pressed={touchMode}
+              aria-label={touchMode ? 'Turn Touchscreen mode off' : 'Turn Touchscreen mode on'}
+              title={touchMode ? 'Touchscreen Mode (8-Way): On' : 'Touchscreen Mode (8-Way): Off'}
+              className={`h-9 px-2.5 rounded-lg border text-xs font-medium flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                touchMode
+                  ? 'border-amber-400 bg-amber-500 text-slate-950 font-semibold'
+                  : 'border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-300'
+              }`}
+            >
+              <Smartphone className="w-3.5 h-3.5" />
+              <span className="hidden md:inline">{touchMode ? 'Touch On' : 'Touch'}</span>
+            </button>
+
+            <button
+              type="button"
               onClick={onToggleMusic}
               aria-pressed={musicEnabled}
               aria-label={musicEnabled ? 'Turn arcade music off' : 'Turn arcade music on'}
@@ -437,8 +562,19 @@ export function GameView({
       </header>
 
       {/* Main Play Stage */}
-      <main className="flex-1 min-h-0 flex flex-col items-center justify-center px-3 py-2 gap-1.5">
-        <div className="relative w-[min(100%,960px,calc((100dvh-175px)*1.6))] sm:w-[min(100%,960px,calc((100dvh-105px)*1.6))] aspect-[16/10] rounded-xl overflow-hidden border-2 border-slate-800 bg-slate-900 shadow-2xl shrink-0">
+      <main
+        className={`flex-1 min-h-0 flex flex-col items-center justify-center px-3 py-2 ${
+          touchMode ? 'lg:flex-row gap-3 lg:gap-5' : 'gap-1.5'
+        }`}
+      >
+        <div className="flex flex-col items-center gap-1.5 min-w-0 max-w-full">
+          <div
+            className={`relative aspect-[16/10] rounded-xl overflow-hidden border-2 border-slate-800 bg-slate-900 shadow-2xl shrink-0 ${
+              touchMode
+                ? 'w-[min(100%,960px,calc((100dvh-285px)*1.6))] lg:w-[min(100%,820px,calc((100dvh-105px)*1.6))]'
+                : 'w-[min(100%,960px,calc((100dvh-175px)*1.6))] sm:w-[min(100%,960px,calc((100dvh-105px)*1.6))]'
+            }`}
+          >
           <canvas
             ref={canvasRef}
             width={CANVAS_W}
@@ -620,56 +756,170 @@ export function GameView({
           )}
         </div>
 
-        {/* Hint & Controls Strip */}
-        <div className="w-[min(100%,960px,calc((100dvh-175px)*1.6))] sm:w-[min(100%,960px,calc((100dvh-105px)*1.6))] flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400 px-1 shrink-0">
-          <span className="truncate">{level.hint ?? 'Collect all keys and reach the exit door.'}</span>
-          <span className="hidden sm:inline whitespace-nowrap">
-            Move: Arrows / WASD · Jump: Space / W · Restart: R · Pause: P
-          </span>
+          {/* Hint & Controls Strip */}
+          <div className="w-full flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400 px-1 shrink-0">
+            <span className="truncate">{level.hint ?? 'Collect all keys and reach the exit door.'}</span>
+            <span className="hidden sm:inline whitespace-nowrap">
+              Move: Arrows / WASD · Jump: Space / W · Restart: R · Pause: P
+            </span>
+          </div>
         </div>
 
-        {/* Touch Controls for Mobile / Tablet */}
-        <div className="w-full max-w-[960px] flex sm:hidden items-center justify-between gap-4 pt-1 select-none">
-          <div className="flex items-center gap-3">
+        {/* 8-Button Touchscreen Mode Pad (visible on all screens when Touch Mode is ON) */}
+        {touchMode ? (
+          <div
+            className="grid grid-cols-3 gap-2 p-2.5 rounded-2xl bg-slate-900/95 border border-slate-700/90 shadow-2xl touch-none select-none shrink-0"
+            aria-label="8-Direction Touch Controls"
+          >
+            {(['ul', 'u', 'ur', 'l', 'center', 'r', 'dl', 'd', 'dr'] as const).map((slot) => {
+              if (slot === 'center') {
+                return (
+                  <div
+                    key="center"
+                    className="w-14 h-14 sm:w-16 sm:h-16 rounded-xl bg-slate-950/90 border border-slate-800 flex items-center justify-center"
+                    aria-hidden="true"
+                  >
+                    <PixelSprite character={currentChar} scale={1} animate={false} />
+                  </div>
+                );
+              }
+              const meta = DIR8_BUTTONS.find((b) => b.dir === slot)!;
+              const isPressed = pressedDirs.includes(slot);
+              const Icon =
+                slot === 'ul'
+                  ? ArrowUpLeft
+                  : slot === 'u'
+                  ? ArrowUp
+                  : slot === 'ur'
+                  ? ArrowUpRight
+                  : slot === 'l'
+                  ? ArrowLeft
+                  : slot === 'r'
+                  ? ArrowRight
+                  : slot === 'dl'
+                  ? ArrowDownLeft
+                  : slot === 'd'
+                  ? ArrowDown
+                  : ArrowDownRight;
+
+              return (
+                <button
+                  key={slot}
+                  type="button"
+                  aria-label={meta.label}
+                  title={meta.label}
+                  onPointerDown={(e) => {
+                    e.preventDefault();
+                    e.currentTarget.setPointerCapture?.(e.pointerId);
+                    activePointersRef.current.set(e.pointerId, slot);
+                    syncMergedInputs(Boolean(meta.up));
+                  }}
+                  onPointerUp={(e) => {
+                    activePointersRef.current.delete(e.pointerId);
+                    syncMergedInputs(false);
+                  }}
+                  onPointerCancel={(e) => {
+                    activePointersRef.current.delete(e.pointerId);
+                    syncMergedInputs(false);
+                  }}
+                  onLostPointerCapture={(e) => {
+                    activePointersRef.current.delete(e.pointerId);
+                    syncMergedInputs(false);
+                  }}
+                  className={`w-14 h-14 sm:w-16 sm:h-16 rounded-xl border flex items-center justify-center transition-all touch-none select-none cursor-pointer ${
+                    isPressed
+                      ? 'bg-amber-500 border-amber-300 text-slate-950 shadow-lg shadow-amber-500/30 scale-95'
+                      : 'bg-slate-800 hover:bg-slate-700 active:bg-amber-500 active:text-slate-950 border-slate-600 text-slate-100'
+                  }`}
+                >
+                  <Icon className="w-6 h-6 sm:w-7 sm:h-7" strokeWidth={2.5} />
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          /* Default Compact Touch Controls on Mobile when Touchscreen Mode is OFF */
+          <div className="w-full max-w-[960px] flex sm:hidden items-center justify-between gap-4 pt-1 select-none">
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                aria-label="Move Left"
+                onPointerDown={(e) => {
+                  e.preventDefault();
+                  e.currentTarget.setPointerCapture?.(e.pointerId);
+                  activePointersRef.current.set(e.pointerId, 'l');
+                  syncMergedInputs(false);
+                }}
+                onPointerUp={(e) => {
+                  activePointersRef.current.delete(e.pointerId);
+                  syncMergedInputs(false);
+                }}
+                onPointerCancel={(e) => {
+                  activePointersRef.current.delete(e.pointerId);
+                  syncMergedInputs(false);
+                }}
+                onLostPointerCapture={(e) => {
+                  activePointersRef.current.delete(e.pointerId);
+                  syncMergedInputs(false);
+                }}
+                className="w-14 h-14 rounded-xl bg-slate-800 active:bg-slate-700 border border-slate-700 flex items-center justify-center text-slate-100 touch-none"
+              >
+                <ArrowLeft className="w-6 h-6" />
+              </button>
+              <button
+                type="button"
+                aria-label="Move Right"
+                onPointerDown={(e) => {
+                  e.preventDefault();
+                  e.currentTarget.setPointerCapture?.(e.pointerId);
+                  activePointersRef.current.set(e.pointerId, 'r');
+                  syncMergedInputs(false);
+                }}
+                onPointerUp={(e) => {
+                  activePointersRef.current.delete(e.pointerId);
+                  syncMergedInputs(false);
+                }}
+                onPointerCancel={(e) => {
+                  activePointersRef.current.delete(e.pointerId);
+                  syncMergedInputs(false);
+                }}
+                onLostPointerCapture={(e) => {
+                  activePointersRef.current.delete(e.pointerId);
+                  syncMergedInputs(false);
+                }}
+                className="w-14 h-14 rounded-xl bg-slate-800 active:bg-slate-700 border border-slate-700 flex items-center justify-center text-slate-100 touch-none"
+              >
+                <ArrowRight className="w-6 h-6" />
+              </button>
+            </div>
+
             <button
               type="button"
-              aria-label="Move Left"
-              onPointerDown={() => { keysRef.current.left = true; }}
-              onPointerUp={() => { keysRef.current.left = false; }}
-              onPointerLeave={() => { keysRef.current.left = false; }}
-              onPointerCancel={() => { keysRef.current.left = false; }}
-              className="w-14 h-14 rounded-xl bg-slate-800 active:bg-slate-700 border border-slate-700 flex items-center justify-center text-slate-100"
+              aria-label="Jump"
+              onPointerDown={(e) => {
+                e.preventDefault();
+                e.currentTarget.setPointerCapture?.(e.pointerId);
+                activePointersRef.current.set(e.pointerId, 'u');
+                syncMergedInputs(true);
+              }}
+              onPointerUp={(e) => {
+                activePointersRef.current.delete(e.pointerId);
+                syncMergedInputs(false);
+              }}
+              onPointerCancel={(e) => {
+                activePointersRef.current.delete(e.pointerId);
+                syncMergedInputs(false);
+              }}
+              onLostPointerCapture={(e) => {
+                activePointersRef.current.delete(e.pointerId);
+                syncMergedInputs(false);
+              }}
+              className="w-20 h-14 rounded-xl bg-amber-500 active:bg-amber-400 text-slate-950 font-semibold flex items-center justify-center gap-1 touch-none"
             >
-              <ArrowLeft className="w-6 h-6" />
-            </button>
-            <button
-              type="button"
-              aria-label="Move Right"
-              onPointerDown={() => { keysRef.current.right = true; }}
-              onPointerUp={() => { keysRef.current.right = false; }}
-              onPointerLeave={() => { keysRef.current.right = false; }}
-              onPointerCancel={() => { keysRef.current.right = false; }}
-              className="w-14 h-14 rounded-xl bg-slate-800 active:bg-slate-700 border border-slate-700 flex items-center justify-center text-slate-100"
-            >
-              <ArrowRight className="w-6 h-6" />
+              <ArrowUp className="w-6 h-6" />
             </button>
           </div>
-
-          <button
-            type="button"
-            aria-label="Jump"
-            onPointerDown={() => {
-              if (!keysRef.current.jumpHeld) keysRef.current.jumpJustPressed = true;
-              keysRef.current.jumpHeld = true;
-            }}
-            onPointerUp={() => { keysRef.current.jumpHeld = false; }}
-            onPointerLeave={() => { keysRef.current.jumpHeld = false; }}
-            onPointerCancel={() => { keysRef.current.jumpHeld = false; }}
-            className="w-20 h-14 rounded-xl bg-amber-500 active:bg-amber-400 text-slate-950 font-semibold flex items-center justify-center gap-1"
-          >
-            <ArrowUp className="w-6 h-6" />
-          </button>
-        </div>
+        )}
       </main>
     </div>
   );
