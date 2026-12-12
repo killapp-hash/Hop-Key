@@ -2,8 +2,11 @@ import { Lock } from 'lucide-react';
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { arcadeMusic } from './audio/music';
 import { sfx } from './audio/sfx';
+import { ArcadeHub } from './components/ArcadeHub';
 import { GameView } from './components/GameView';
+import { SeagullGame } from './components/SeagullGame';
 import { SignInScreen } from './components/SignInScreen';
+import { SudokuGame } from './components/SudokuGame';
 import { TitleScreen } from './components/TitleScreen';
 import { LEVELS } from './data/levels';
 import { CharacterId, GameState, HomeBgScene, SaveData } from './types/game';
@@ -144,6 +147,7 @@ function persistProfiles(store: ProfilesStore) {
 export default function App() {
   const [profiles, setProfiles] = useState<ProfilesStore>(() => loadProfiles());
   const [activeProfileKey, setActiveProfileKey] = useState<string | null>(null);
+  const [activeView, setActiveView] = useState<'ARCADE_HUB' | 'HOP_AND_KEY' | 'SUDOKU' | 'SEAGULL'>('ARCADE_HUB');
   const [gameState, setGameState] = useState<GameState>('SIGN_IN');
   const [activeLevelId, setActiveLevelId] = useState<number>(1);
   const [lv95PwOpen, setLv95PwOpen] = useState(false);
@@ -424,6 +428,41 @@ export default function App() {
     setGameState('TITLE_MENU');
   }, []);
 
+  const handleOpenHopAndKey = useCallback(() => {
+    setActiveView('HOP_AND_KEY');
+  }, []);
+
+  const handleOpenSudoku = useCallback(() => {
+    setActiveView('SUDOKU');
+  }, []);
+
+  const handleOpenSeagull = useCallback(() => {
+    setActiveView('SEAGULL');
+  }, []);
+
+  const handleBackToArcade = useCallback(() => {
+    setLv95PwOpen(false);
+    setActiveView('ARCADE_HUB');
+  }, []);
+
+  if (activeView === 'ARCADE_HUB') {
+    return (
+      <ArcadeHub
+        onPlayHopAndKey={handleOpenHopAndKey}
+        onPlaySudoku={handleOpenSudoku}
+        onPlaySeagull={handleOpenSeagull}
+      />
+    );
+  }
+
+  if (activeView === 'SUDOKU') {
+    return <SudokuGame onBackToArcade={handleBackToArcade} />;
+  }
+
+  if (activeView === 'SEAGULL') {
+    return <SeagullGame onBackToArcade={handleBackToArcade} />;
+  }
+
   const savedNicknames = Object.values(profiles).map((p) => p.nickname);
 
   if (gameState === 'SIGN_IN' || !activeProfile) {
@@ -431,6 +470,7 @@ export default function App() {
       <SignInScreen
         savedNicknames={savedNicknames}
         onSignIn={handleSignIn}
+        onBackToArcade={handleBackToArcade}
       />
     );
   }
@@ -525,6 +565,7 @@ export default function App() {
           onResetAppearance={handleResetAppearance}
           onResetProgress={handleResetProgress}
           onSignOut={handleSignOut}
+          onBackToArcade={handleBackToArcade}
         />
         {pwModal}
       </>

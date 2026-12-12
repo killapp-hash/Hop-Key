@@ -38,11 +38,13 @@ function loadInitialScene(): Exclude<HomeBgScene, 'none'> {
 interface SignInScreenProps {
   savedNicknames: string[];
   onSignIn: (nickname: string, password: string) => string | null;
+  onBackToArcade?: () => void;
 }
 
 export function SignInScreen({
   savedNicknames,
   onSignIn,
+  onBackToArcade,
 }: SignInScreenProps) {
   const [nickname, setNickname] = useState('');
   const [password, setPassword] = useState('');
@@ -140,6 +142,17 @@ export function SignInScreen({
         tintColor="#f8fafc"
         hidePlayer
       />
+
+      {onBackToArcade && (
+        <button
+          type="button"
+          onClick={onBackToArcade}
+          className="absolute top-3 left-3 z-20 px-2.5 py-1.5 bg-black/80 hover:bg-black text-white border border-neutral-700 text-xs font-google-sans font-medium flex items-center gap-1 transition-colors cursor-pointer"
+        >
+          <ChevronLeft className="w-3.5 h-3.5" />
+          <span>THE ARCADE</span>
+        </button>
+      )}
 
       {/* Top Pixel Title */}
       <header className="relative z-10 w-full flex justify-center pt-3 sm:pt-5 pointer-events-none select-none">

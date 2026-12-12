@@ -1,5 +1,6 @@
 import {
   Check,
+  ChevronLeft,
   Image,
   Lock,
   LogOut,
@@ -41,6 +42,7 @@ interface TitleScreenProps {
   onResetAppearance: () => void;
   onResetProgress: () => void;
   onSignOut: () => void;
+  onBackToArcade?: () => void;
 }
 
 const COLOR_PRESETS = [
@@ -82,6 +84,7 @@ export function TitleScreen({
   onResetAppearance,
   onResetProgress,
   onSignOut,
+  onBackToArcade,
 }: TitleScreenProps) {
   const [confirmReset, setConfirmReset] = useState(false);
 
@@ -181,6 +184,23 @@ export function TitleScreen({
           </div>
 
           <div className="flex items-center gap-2.5 shrink-0">
+            {onBackToArcade && (
+              <button
+                type="button"
+                onClick={onBackToArcade}
+                className={`h-10 px-3 rounded-lg border text-xs font-medium flex items-center gap-1 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  hasSceneBg
+                    ? sceneIsDark
+                      ? 'bg-slate-900/45 border-white/20 text-white hover:bg-slate-900/65'
+                      : 'bg-white/50 border-white/60 text-slate-900 hover:bg-white/75'
+                    : 'border-slate-300 bg-white hover:bg-slate-100 text-slate-700'
+                }`}
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+                <span>THE ARCADE</span>
+              </button>
+            )}
+
             <button
               type="button"
               onClick={onSignOut}
