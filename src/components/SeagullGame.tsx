@@ -1,4 +1,4 @@
-import { ArrowLeft, Camera, Download, Maximize2, Minimize2, RotateCcw, Volume2, VolumeX, X } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowUp, Camera, Download, Maximize2, Minimize2, RotateCcw, Volume2, VolumeX, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   BoltBlock,
@@ -14,6 +14,7 @@ import {
   SEAGULL_FRAMES,
   SEAGULL_PALETTE,
 } from '../engine/seagullArt';
+import { loadArcadeSettings, saveArcadeSettings } from '../utils/arcadeSettings';
 
 interface SeagullGameProps {
   onBackToArcade: () => void;
@@ -250,7 +251,12 @@ export function SeagullGame({ onBackToArcade }: SeagullGameProps) {
   const [score, setScore] = useState(0);
   const [bestScore, setBestScore] = useState<number>(() => loadBestScore());
   const [deathReason, setDeathReason] = useState('');
-  const [muted, setMuted] = useState(false);
+  const [muted, setMuted] = useState(() => {
+    const initial = loadArcadeSettings().muted;
+    audioRef.current.muted = initial;
+    return initial;
+  });
+  const [touchMode] = useState(() => loadArcadeSettings().touchMode);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [snapshotUrl, setSnapshotUrl] = useState<string | null>(null);
   const [shutterFlash, setShutterFlash] = useState(false);
@@ -306,6 +312,8 @@ export function SeagullGame({ onBackToArcade }: SeagullGameProps) {
     setMuted((prev) => {
       const next = !prev;
       audioRef.current.muted = next;
+      const current = loadArcadeSettings();
+      saveArcadeSettings({ ...current, muted: next });
       return next;
     });
   }, []);
@@ -842,6 +850,53 @@ export function SeagullGame({ onBackToArcade }: SeagullGameProps) {
           >
             <Download className="w-3.5 h-3.5" />
             <span>Save PNG</span>
+          </button>
+        </div>
+      )}
+
+      {/* Touchscreen Mode Controls */}
+      {touchMode && (
+        <div className="absolute bottom-7 inset-x-4 z-20 flex items-end justify-between pointer-events-none">
+          <button
+            type="button"
+            aria-label="Dive"
+            onPointerDown={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              downHeldRef.current = true;
+            }}
+            onPointerUp={(e) => {
+              e.stopPropagation();
+              downHeldRef.current = false;
+            }}
+            onPointerCancel={() => {
+              downHeldRef.current = false;
+            }}
+            onPointerLeave={() => {
+              downHeldRef.current = false;
+            }}
+            className="h-14 px-5 rounded-xl border border-white/25 bg-slate-900/75 active:bg-slate-800 text-white text-xs font-medium flex items-center gap-2 backdrop-blur-xs pointer-events-auto touch-none select-none cursor-pointer"
+          >
+            <ArrowDown className="w-5 h-5" />
+            <span>Dive</span>
+          </button>
+
+          <button
+            type="button"
+            aria-label="Flap"
+            onPointerDown={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              if (worldRef.current.phase === 'GAME_OVER') {
+                restartAndFlap(true);
+              } else {
+                triggerFlap();
+              }
+            }}
+            className="h-14 px-6 rounded-xl bg-[#2D6A65]/90 active:bg-[#235450] border border-white/25 text-white text-xs font-semibold flex items-center gap-2 backdrop-blur-xs pointer-events-auto touch-none select-none cursor-pointer"
+          >
+            <ArrowUp className="w-5 h-5" />
+            <span>Flap</span>
           </button>
         </div>
       )}

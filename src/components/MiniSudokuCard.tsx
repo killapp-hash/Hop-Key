@@ -1,17 +1,24 @@
 import { ArrowRight } from 'lucide-react';
 import { useMemo } from 'react';
 import { generateSudoku } from '../engine/sudokuEngine';
+import { ArcadeTheme } from '../utils/arcadeSettings';
 
 interface MiniSudokuCardProps {
   onOpenFullSudoku: () => void;
+  theme?: ArcadeTheme;
   className?: string;
 }
 
-export function MiniSudokuCard({ onOpenFullSudoku, className = '' }: MiniSudokuCardProps) {
+export function MiniSudokuCard({
+  onOpenFullSudoku,
+  theme = 'classic',
+  className = '',
+}: MiniSudokuCardProps) {
+  const isCasino = theme === 'casino';
   const { puzzle, previewBoard, selectedIdx } = useMemo(() => {
     const generated = generateSudoku('easy');
     const board = [...generated.puzzle];
-    // Fill a few cells in pine green so the preview looks like an active Sudoku screen
+    // Fill a few cells so the preview looks like an active Sudoku screen
     let filled = 0;
     let focusIdx = 40;
     for (let i = 0; i < 81; i++) {
@@ -28,7 +35,6 @@ export function MiniSudokuCard({ onOpenFullSudoku, className = '' }: MiniSudokuC
     };
   }, []);
 
-  const selectedValue = previewBoard[selectedIdx];
   const selectedRow = Math.floor(selectedIdx / 9);
   const selectedCol = selectedIdx % 9;
   const selectedBox = Math.floor(selectedRow / 3) * 3 + Math.floor(selectedCol / 3);
@@ -38,11 +44,19 @@ export function MiniSudokuCard({ onOpenFullSudoku, className = '' }: MiniSudokuC
       type="button"
       onClick={onOpenFullSudoku}
       aria-label="Play Sudoku"
-      className={`group relative rounded-none overflow-hidden border border-[#DDD6CA] bg-[#F6F4EF] text-left shadow-xs cursor-pointer block p-2.5 select-none ${className}`}
+      className={`group relative rounded-none overflow-hidden text-left cursor-pointer block p-2.5 select-none ${
+        isCasino
+          ? 'border-2 border-[#C8A14B] ring-1 ring-inset ring-[#F3D574]/35 bg-[#2A1810] shadow-[0_12px_28px_rgba(0,0,0,0.45)]'
+          : 'border border-[#DDD6CA] bg-[#F6F4EF] shadow-xs'
+      } ${className}`}
     >
       {/* 9x9 Sudoku Screen Preview */}
       <div
-        className="w-full h-full grid grid-cols-9 border-[1.5px] border-[#3C453F] bg-white"
+        className={`w-full h-full grid grid-cols-9 border-[1.5px] ${
+          isCasino
+            ? 'border-[#3D2314] bg-[#F4EBD9]'
+            : 'border-[#3C453F] bg-white'
+        }`}
         aria-hidden="true"
       >
         {previewBoard.map((val, idx) => {
@@ -52,29 +66,39 @@ export function MiniSudokuCard({ onOpenFullSudoku, className = '' }: MiniSudokuC
           const isClue = puzzle[idx] !== 0;
           const isSelected = idx === selectedIdx;
           const inSameGroup = r === selectedRow || c === selectedCol || box === selectedBox;
-          const sameNumber = selectedValue !== 0 && val === selectedValue && !isSelected;
 
-          let bgClass = 'bg-white';
-          if (isSelected) bgClass = 'bg-[#D3E5E1]';
-          else if (sameNumber) bgClass = 'bg-[#E5EFEA]';
-          else if (inSameGroup) bgClass = 'bg-[#F5F2EB]';
-          else if (isClue) bgClass = 'bg-[#FAF8F4]';
+          let bgClass = isCasino ? 'bg-[#FBF4E4]' : 'bg-white';
+          if (isSelected) bgClass = isCasino ? 'bg-[#E5CE9A]' : 'bg-[#D3E5E1]';
+          else if (inSameGroup) bgClass = isCasino ? 'bg-[#F0E3C8]' : 'bg-[#F5F2EB]';
+          else if (isClue) bgClass = isCasino ? 'bg-[#F6ECDA]' : 'bg-[#FAF8F4]';
 
           const rightBorder =
             c === 8
               ? ''
               : c === 2 || c === 5
-              ? 'border-r-[1.5px] border-r-[#3C453F]'
+              ? isCasino
+                ? 'border-r-[1.5px] border-r-[#3D2314]'
+                : 'border-r-[1.5px] border-r-[#3C453F]'
+              : isCasino
+              ? 'border-r border-r-[#D4C29E]'
               : 'border-r border-r-[#DDD6CA]';
           const bottomBorder =
             r === 8
               ? ''
               : r === 2 || r === 5
-              ? 'border-b-[1.5px] border-b-[#3C453F]'
+              ? isCasino
+                ? 'border-b-[1.5px] border-b-[#3D2314]'
+                : 'border-b-[1.5px] border-b-[#3C453F]'
+              : isCasino
+              ? 'border-b border-b-[#D4C29E]'
               : 'border-b border-b-[#DDD6CA]';
 
           const textColor = isClue
-            ? 'text-[#1F2421] font-semibold'
+            ? isCasino
+              ? 'text-[#24140D] font-semibold'
+              : 'text-[#1F2421] font-semibold'
+            : isCasino
+            ? 'text-[#8C5B12] font-semibold'
             : 'text-[#2D6A65] font-medium';
 
           return (
@@ -88,13 +112,31 @@ export function MiniSudokuCard({ onOpenFullSudoku, className = '' }: MiniSudokuC
         })}
       </div>
 
-      <div className="absolute inset-0 bg-gradient-to-t from-slate-950/65 via-transparent to-transparent pointer-events-none" />
+      <div
+        className={`absolute inset-0 pointer-events-none ${
+          isCasino
+            ? 'bg-gradient-to-t from-[#140A06]/85 via-transparent to-transparent'
+            : 'bg-gradient-to-t from-slate-950/65 via-transparent to-transparent'
+        }`}
+      />
 
       <div className="absolute inset-x-0 bottom-0 px-3.5 py-2.5 flex items-end justify-between gap-2">
-        <span className="font-google-sans font-medium text-xs sm:text-sm text-white leading-tight whitespace-nowrap">
+        <span
+          className={`text-xs sm:text-sm leading-tight whitespace-nowrap ${
+            isCasino
+              ? 'font-casino font-bold tracking-wide text-[#FAF3E0]'
+              : 'font-google-sans font-medium text-white'
+          }`}
+        >
           Sudoku
         </span>
-        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#2D6A65] group-hover:bg-[#235450] text-white text-[11px] font-medium transition-colors whitespace-nowrap shrink-0">
+        <span
+          className={`inline-flex items-center gap-1 px-2.5 py-1 text-[11px] transition-colors whitespace-nowrap shrink-0 ${
+            isCasino
+              ? 'rounded-sm bg-gradient-to-b from-[#E7C665] to-[#B88928] group-hover:from-[#F2D57B] group-hover:to-[#C8962E] text-[#1C1008] font-semibold border border-[#FCE79C]/60 shadow-sm'
+              : 'rounded-md bg-[#2D6A65] group-hover:bg-[#235450] text-white font-medium'
+          }`}
+        >
           <span>Play</span>
           <ArrowRight className="w-3 h-3" />
         </span>

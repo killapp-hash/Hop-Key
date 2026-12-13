@@ -3,9 +3,12 @@ import { useEffect, useRef } from 'react';
 import { CHARACTERS } from '../data/characters';
 import { WORLDS } from '../data/levels';
 import { drawPixelMatrix } from '../engine/renderer';
+import { ArcadeTheme } from '../utils/arcadeSettings';
 
 interface MiniHopAndKeyCardProps {
   onPlayHopAndKey: () => void;
+  animated?: boolean;
+  theme?: ArcadeTheme;
   className?: string;
 }
 
@@ -34,8 +37,11 @@ const CITY_SCENE_GRID = [
 
 export function MiniHopAndKeyCard({
   onPlayHopAndKey,
+  animated = true,
+  theme = 'classic',
   className = '',
 }: MiniHopAndKeyCardProps) {
+  const isCasino = theme === 'casino';
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
@@ -45,7 +51,7 @@ export function MiniHopAndKeyCard({
     const char = CHARACTERS.mario;
 
     const render = (now: number) => {
-      const timeSec = (now - start) / 1000;
+      const timeSec = animated ? (now - start) / 1000 : 0;
       const canvas = canvasRef.current;
       const ctx = canvas?.getContext('2d');
       if (ctx) {
@@ -247,24 +253,34 @@ export function MiniHopAndKeyCard({
           }
         }
 
-        // 8) Full-color businessman standing on center city ledge
+        // 8) Full-color Mario standing on center city ledge
         const playerX = 7 * TILE;
         const playerY = 8 * TILE - 15;
         drawPixelMatrix(ctx, char.frames.idle, char.palette, playerX, playerY, false, 1);
       }
-      rafId = requestAnimationFrame(render);
+      if (animated) {
+        rafId = requestAnimationFrame(render);
+      }
     };
 
-    rafId = requestAnimationFrame(render);
-    return () => cancelAnimationFrame(rafId);
-  }, []);
+    if (animated) {
+      rafId = requestAnimationFrame(render);
+      return () => cancelAnimationFrame(rafId);
+    }
+    render(start);
+    return undefined;
+  }, [animated]);
 
   return (
     <button
       type="button"
       onClick={onPlayHopAndKey}
       aria-label="Play Hop & Key"
-      className={`group relative rounded-none overflow-hidden border border-[#DDD6CA] bg-[#3b82f6] text-left shadow-xs cursor-pointer block ${className}`}
+      className={`group relative rounded-none overflow-hidden bg-[#3b82f6] text-left cursor-pointer block ${
+        isCasino
+          ? 'border-2 border-[#C8A14B] ring-1 ring-inset ring-[#F3D574]/35 shadow-[0_12px_28px_rgba(0,0,0,0.45)]'
+          : 'border border-[#DDD6CA] shadow-xs'
+      } ${className}`}
     >
       <canvas
         ref={canvasRef}
@@ -273,13 +289,31 @@ export function MiniHopAndKeyCard({
         className="w-full h-full block [image-rendering:pixelated]"
       />
 
-      <div className="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-transparent pointer-events-none" />
+      <div
+        className={`absolute inset-0 pointer-events-none ${
+          isCasino
+            ? 'bg-gradient-to-t from-[#140A06]/85 via-transparent to-transparent'
+            : 'bg-gradient-to-t from-slate-950/70 via-transparent to-transparent'
+        }`}
+      />
 
       <div className="absolute inset-x-0 bottom-0 px-3.5 py-2.5 flex items-end justify-between gap-2">
-        <span className="font-google-sans font-medium text-xs sm:text-sm text-white leading-tight whitespace-nowrap">
+        <span
+          className={`text-xs sm:text-sm leading-tight whitespace-nowrap ${
+            isCasino
+              ? 'font-casino font-bold tracking-wide text-[#FAF3E0]'
+              : 'font-google-sans font-medium text-white'
+          }`}
+        >
           Hop &amp; Key
         </span>
-        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#2D6A65] group-hover:bg-[#235450] text-white text-[11px] font-medium transition-colors whitespace-nowrap shrink-0">
+        <span
+          className={`inline-flex items-center gap-1 px-2.5 py-1 text-[11px] transition-colors whitespace-nowrap shrink-0 ${
+            isCasino
+              ? 'rounded-sm bg-gradient-to-b from-[#E7C665] to-[#B88928] group-hover:from-[#F2D57B] group-hover:to-[#C8962E] text-[#1C1008] font-semibold border border-[#FCE79C]/60 shadow-sm'
+              : 'rounded-md bg-[#2D6A65] group-hover:bg-[#235450] text-white font-medium'
+          }`}
+        >
           <span>Play</span>
           <ArrowRight className="w-3 h-3" />
         </span>

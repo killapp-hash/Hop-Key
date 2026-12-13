@@ -18,6 +18,10 @@
   font-family: 'Rubik Spray Paint', system-ui, cursive;
 }
 
+.font-casino {
+  font-family: 'Playfair Display', Georgia, 'Times New Roman', serif;
+}
+
 .pixelated {
   image-rendering: pixelated;
   image-rendering: crisp-edges;

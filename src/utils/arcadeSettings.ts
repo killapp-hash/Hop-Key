@@ -1,0 +1,54 @@
+export type ArcadeTheme = 'classic' | 'casino';
+
+export interface ArcadeSettings {
+  theme: ArcadeTheme;
+  touchMode: boolean;
+  bgColor: string;
+  muted: boolean;
+  animatedPreviews: boolean;
+}
+
+export const DEFAULT_ARCADE_BG = '#F6F4EF';
+export const DEFAULT_CASINO_BG = '#0B3B28';
+
+const ARCADE_SETTINGS_KEY = 'the_arcade_settings_v1';
+
+const DEFAULT_SETTINGS: ArcadeSettings = {
+  theme: 'casino',
+  touchMode: false,
+  bgColor: DEFAULT_CASINO_BG,
+  muted: false,
+  animatedPreviews: true,
+};
+
+export function loadArcadeSettings(): ArcadeSettings {
+  try {
+    const raw = localStorage.getItem(ARCADE_SETTINGS_KEY);
+    if (!raw) return DEFAULT_SETTINGS;
+    const parsed = JSON.parse(raw) as Partial<ArcadeSettings>;
+    const theme: ArcadeTheme = parsed.theme === 'classic' ? 'classic' : 'casino';
+    return {
+      theme,
+      touchMode: Boolean(parsed.touchMode),
+      bgColor:
+        typeof parsed.bgColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(parsed.bgColor)
+          ? parsed.bgColor
+          : theme === 'casino'
+          ? DEFAULT_CASINO_BG
+          : DEFAULT_ARCADE_BG,
+      muted: Boolean(parsed.muted),
+      animatedPreviews:
+        parsed.animatedPreviews !== undefined ? Boolean(parsed.animatedPreviews) : true,
+    };
+  } catch {
+    return DEFAULT_SETTINGS;
+  }
+}
+
+export function saveArcadeSettings(settings: ArcadeSettings): void {
+  try {
+    localStorage.setItem(ARCADE_SETTINGS_KEY, JSON.stringify(settings));
+  } catch {
+    // Ignore storage quota errors
+  }
+}

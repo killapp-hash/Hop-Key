@@ -10,6 +10,7 @@ import { SudokuGame } from './components/SudokuGame';
 import { TitleScreen } from './components/TitleScreen';
 import { LEVELS } from './data/levels';
 import { CharacterId, GameState, HomeBgScene, SaveData } from './types/game';
+import { loadArcadeSettings, saveArcadeSettings } from './utils/arcadeSettings';
 import { containsProfanity, hashPassword } from './utils/nicknames';
 
 const PROFILES_KEY = 'hop_and_key_profiles_v2';
@@ -238,13 +239,18 @@ export default function App() {
           });
         }
       } else {
+        const arcadePrefs = loadArcadeSettings();
         setProfiles((prev) => {
           const next: ProfilesStore = {
             ...prev,
             [key]: {
               nickname: cleaned,
               passwordHash: hashPassword(key, pw),
-              data: { ...DEFAULT_SAVE },
+              data: {
+                ...DEFAULT_SAVE,
+                touchMode: arcadePrefs.touchMode,
+                muted: arcadePrefs.muted,
+              },
             },
           };
           persistProfiles(next);
@@ -277,7 +283,12 @@ export default function App() {
   }, [updateActiveSave]);
 
   const handleToggleTouchMode = useCallback(() => {
-    updateActiveSave((prev) => ({ ...prev, touchMode: !prev.touchMode }));
+    updateActiveSave((prev) => {
+      const nextTouch = !prev.touchMode;
+      const current = loadArcadeSettings();
+      saveArcadeSettings({ ...current, touchMode: nextTouch });
+      return { ...prev, touchMode: nextTouch };
+    });
   }, [updateActiveSave]);
 
   const handleToggleUnlockAll = useCallback(() => {
@@ -285,7 +296,12 @@ export default function App() {
   }, [updateActiveSave]);
 
   const handleToggleMute = useCallback(() => {
-    updateActiveSave((prev) => ({ ...prev, muted: !prev.muted }));
+    updateActiveSave((prev) => {
+      const nextMuted = !prev.muted;
+      const current = loadArcadeSettings();
+      saveArcadeSettings({ ...current, muted: nextMuted });
+      return { ...prev, muted: nextMuted };
+    });
   }, [updateActiveSave]);
 
   const handleToggleMusic = useCallback(() => {
@@ -429,8 +445,16 @@ export default function App() {
   }, []);
 
   const handleOpenHopAndKey = useCallback(() => {
+    const arcadePrefs = loadArcadeSettings();
+    if (activeProfileKey) {
+      updateActiveSave((prev) => ({
+        ...prev,
+        touchMode: arcadePrefs.touchMode,
+        muted: arcadePrefs.muted,
+      }));
+    }
     setActiveView('HOP_AND_KEY');
-  }, []);
+  }, [activeProfileKey, updateActiveSave]);
 
   const handleOpenSudoku = useCallback(() => {
     setActiveView('SUDOKU');
