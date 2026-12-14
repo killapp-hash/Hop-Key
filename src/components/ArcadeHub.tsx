@@ -189,7 +189,10 @@ export function ArcadeHub({
   }, [settingsOpen, hubTab, settings.gamesLayout, gamesPage, onChangeGamesPage]);
 
   useEffect(() => {
-    if (hubTab !== 'games' || (settings.gamesLayout === 'pages' && gamesPage !== 1)) {
+    if (
+      hubTab !== 'games' ||
+      ((settings.gamesLayout === 'pages' || settings.gamesLayout === 'sets') && gamesPage !== 1)
+    ) {
       return undefined;
     }
     let rafId = 0;
@@ -308,9 +311,9 @@ export function ArcadeHub({
         }`}
       >
         <div
-          className={`w-full px-6 sm:px-10 flex items-center justify-between gap-6 ${
-            isCasino ? 'h-[74px]' : 'h-14'
-          }`}
+          className={`w-full flex items-center justify-between ${
+            settings.gamesLayout === 'sets' ? 'px-3 sm:px-10 gap-3 sm:gap-6' : 'px-6 sm:px-10 gap-6'
+          } ${isCasino ? 'h-[74px]' : 'h-14'}`}
         >
           {isCasino ? (
             <div
@@ -324,7 +327,7 @@ export function ArcadeHub({
                 src="/assets/aistudio/image_002c882d.png"
                 alt="ARCADE"
                 referrerPolicy="no-referrer"
-                className="h-9 sm:h-11 w-auto max-w-[55vw] object-contain block"
+                className="h-9 sm:h-11 w-auto max-w-[42vw] sm:max-w-[55vw] object-contain block"
               />
             </div>
           ) : (
@@ -337,31 +340,88 @@ export function ArcadeHub({
             </span>
           )}
 
-          <nav aria-label="Primary" className="flex items-center gap-6">
-            <button
-              type="button"
-              onClick={() => onChangeHubTab('games')}
-              className={`text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer py-1 border-b-2 ${
-                hubTab === 'games'
-                  ? isCasino
-                    ? 'font-casino tracking-wider text-[#F3D574] border-[#F3D574]'
+          <nav
+            aria-label="Primary"
+            className={`flex items-center ${
+              settings.gamesLayout === 'sets' ? 'gap-3 sm:gap-6' : 'gap-6'
+            }`}
+          >
+            {settings.gamesLayout === 'sets' ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onChangeHubTab('games');
+                    onChangeGamesPage(1);
+                  }}
+                  className={`text-[11px] sm:text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer py-1 border-b-2 ${
+                    hubTab === 'games' && gamesPage === 1
+                      ? isCasino
+                        ? 'font-casino tracking-wider text-[#F3D574] border-[#F3D574]'
+                        : darkBg
+                        ? 'font-google-sans text-white border-sky-400'
+                        : 'font-google-sans text-[#1F2421] border-[#2D6A65]'
+                      : isCasino
+                      ? 'font-casino tracking-wider text-[#E7D8B9] hover:text-[#F3D574] border-transparent'
+                      : darkBg
+                      ? 'font-google-sans text-slate-300 hover:text-white border-transparent'
+                      : 'font-google-sans text-[#4D554F] hover:text-[#1F2421] border-transparent'
+                  }`}
+                >
+                  Games | Set 1
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    onChangeHubTab('games');
+                    onChangeGamesPage(2);
+                  }}
+                  className={`text-[11px] sm:text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer py-1 border-b-2 ${
+                    hubTab === 'games' && gamesPage === 2
+                      ? isCasino
+                        ? 'font-casino tracking-wider text-[#F3D574] border-[#F3D574]'
+                        : darkBg
+                        ? 'font-google-sans text-white border-sky-400'
+                        : 'font-google-sans text-[#1F2421] border-[#2D6A65]'
+                      : isCasino
+                      ? 'font-casino tracking-wider text-[#E7D8B9] hover:text-[#F3D574] border-transparent'
+                      : darkBg
+                      ? 'font-google-sans text-slate-300 hover:text-white border-transparent'
+                      : 'font-google-sans text-[#4D554F] hover:text-[#1F2421] border-transparent'
+                  }`}
+                >
+                  Games | Set 2
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={() => onChangeHubTab('games')}
+                className={`text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer py-1 border-b-2 ${
+                  hubTab === 'games'
+                    ? isCasino
+                      ? 'font-casino tracking-wider text-[#F3D574] border-[#F3D574]'
+                      : darkBg
+                      ? 'font-google-sans text-white border-sky-400'
+                      : 'font-google-sans text-[#1F2421] border-[#2D6A65]'
+                    : isCasino
+                    ? 'font-casino tracking-wider text-[#E7D8B9] hover:text-[#F3D574] border-transparent'
                     : darkBg
-                    ? 'font-google-sans text-white border-sky-400'
-                    : 'font-google-sans text-[#1F2421] border-[#2D6A65]'
-                  : isCasino
-                  ? 'font-casino tracking-wider text-[#E7D8B9] hover:text-[#F3D574] border-transparent'
-                  : darkBg
-                  ? 'font-google-sans text-slate-300 hover:text-white border-transparent'
-                  : 'font-google-sans text-[#4D554F] hover:text-[#1F2421] border-transparent'
-              }`}
-            >
-              Games
-            </button>
+                    ? 'font-google-sans text-slate-300 hover:text-white border-transparent'
+                    : 'font-google-sans text-[#4D554F] hover:text-[#1F2421] border-transparent'
+                }`}
+              >
+                Games
+              </button>
+            )}
 
             <button
               type="button"
               onClick={() => onChangeHubTab('casino')}
-              className={`text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer py-1 border-b-2 ${
+              className={`${
+                settings.gamesLayout === 'sets' ? 'text-[11px] sm:text-xs' : 'text-xs'
+              } font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer py-1 border-b-2 ${
                 hubTab === 'casino'
                   ? isCasino
                     ? 'font-casino tracking-wider text-[#F3D574] border-[#F3D574]'
@@ -381,7 +441,9 @@ export function ArcadeHub({
             <button
               type="button"
               onClick={() => setSettingsOpen(true)}
-              className={`text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer py-1 border-b-2 border-transparent ${
+              className={`${
+                settings.gamesLayout === 'sets' ? 'text-[11px] sm:text-xs' : 'text-xs'
+              } font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer py-1 border-b-2 border-transparent ${
                 isCasino
                   ? 'font-casino tracking-wider text-[#E7D8B9] hover:text-[#F3D574]'
                   : darkBg
@@ -566,55 +628,57 @@ export function ArcadeHub({
                     }`}
                   />
 
-                  {/* Row 2: More Games */}
-                  <div className="flex flex-wrap items-center justify-center gap-5 shrink-0">
+                  {/* Row 2: More Games (2 per row on computers & tablets) */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5 justify-items-center shrink-0">
                     <MiniCrosswordCard
                       onOpenCrossword={onPlayCrossword}
                       theme={settings.theme}
-                      className="w-[220px] sm:w-[216px] lg:w-[212px] xl:w-[224px] aspect-square shrink-0"
+                      className="w-[208px] sm:w-[216px] lg:w-[232px] aspect-square shrink-0"
                     />
                     <MiniWordfindCard
                       onOpenWordfind={onPlayWordfind}
                       theme={settings.theme}
-                      className="w-[220px] sm:w-[216px] lg:w-[212px] xl:w-[224px] aspect-square shrink-0"
+                      className="w-[208px] sm:w-[216px] lg:w-[232px] aspect-square shrink-0"
                     />
                     <MiniHopBonusCard
                       onOpenHopBonus={onPlayHopBonus}
                       animated={settings.animatedPreviews}
                       theme={settings.theme}
-                      className="w-[220px] sm:w-[216px] lg:w-[212px] xl:w-[224px] aspect-square shrink-0"
+                      className="w-[208px] sm:w-[216px] lg:w-[232px] aspect-square shrink-0"
                     />
                     <MiniTicTacToeCard
                       onOpenTicTacToe={onPlayTicTacToe}
                       theme={settings.theme}
-                      className="w-[220px] sm:w-[216px] lg:w-[212px] xl:w-[224px] aspect-square shrink-0"
+                      className="w-[208px] sm:w-[216px] lg:w-[232px] aspect-square shrink-0"
                     />
                   </div>
                 </div>
               ) : (
                 <div className="flex items-center justify-center gap-2 sm:gap-4 md:gap-6 w-full max-w-full">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      sfx.chipClick();
-                      onChangeGamesPage(1);
-                    }}
-                    disabled={gamesPage === 1}
-                    aria-label="Previous games"
-                    className={`w-9 h-12 sm:w-11 sm:h-16 border flex items-center justify-center transition-colors shrink-0 ${
-                      gamesPage === 1 ? 'opacity-30 cursor-default' : 'cursor-pointer'
-                    } ${
-                      isCasino
-                        ? 'rounded-sm border-[#C8A14B]/55 bg-[#07261A]/90 text-[#F3D574] enabled:hover:bg-[#0D3826] enabled:hover:border-[#F3D574] shadow-[0_12px_28px_rgba(0,0,0,0.45)]'
-                        : darkBg
-                        ? 'rounded-xl border-white/15 bg-slate-900/80 text-white enabled:hover:bg-slate-800'
-                        : 'rounded-xl border-[#DDD6CA] bg-white/95 text-[#1F2421] enabled:hover:bg-white shadow-xs'
-                    }`}
-                  >
-                    <ChevronLeft className="w-5 h-5 sm:w-6 sm:h-6" />
-                  </button>
+                  {settings.gamesLayout === 'pages' && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        sfx.chipClick();
+                        onChangeGamesPage(1);
+                      }}
+                      disabled={gamesPage === 1}
+                      aria-label="Previous games"
+                      className={`w-9 h-12 sm:w-11 sm:h-16 border flex items-center justify-center transition-colors shrink-0 ${
+                        gamesPage === 1 ? 'opacity-30 cursor-default' : 'cursor-pointer'
+                      } ${
+                        isCasino
+                          ? 'rounded-sm border-[#C8A14B]/55 bg-[#07261A]/90 text-[#F3D574] enabled:hover:bg-[#0D3826] enabled:hover:border-[#F3D574] shadow-[0_12px_28px_rgba(0,0,0,0.45)]'
+                          : darkBg
+                          ? 'rounded-xl border-white/15 bg-slate-900/80 text-white enabled:hover:bg-slate-800'
+                          : 'rounded-xl border-[#DDD6CA] bg-white/95 text-[#1F2421] enabled:hover:bg-white shadow-xs'
+                      }`}
+                    >
+                      <ChevronLeft className="w-5 h-5 sm:w-6 sm:h-6" />
+                    </button>
+                  )}
 
-                  {gamesPage === 1 && (
+                  {(settings.gamesLayout === 'single' || gamesPage === 1) && (
                     /* Page 1 Showcase */
                     <div
                       className={`min-w-0 max-h-[calc(100dvh_-_6.5rem)] overflow-y-auto overscroll-contain flex flex-col md:flex-row md:flex-wrap lg:flex-nowrap items-center md:items-end justify-center gap-4 sm:gap-5 ${
@@ -754,10 +818,11 @@ export function ArcadeHub({
                     </div>
                   )}
 
-                  {gamesPage === 2 && (
-                    /* Page 2 Showcase */
+                  {(settings.gamesLayout === 'pages' || settings.gamesLayout === 'sets') &&
+                    gamesPage === 2 && (
+                    /* Page 2 Showcase: 2 games per row on computers & tablets */
                     <div
-                      className={`min-w-0 flex flex-wrap items-center justify-center gap-4 sm:gap-5 max-h-[calc(100dvh_-_6.5rem)] overflow-y-auto overscroll-contain ${
+                      className={`min-w-0 grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5 justify-items-center max-h-[calc(100dvh_-_6.5rem)] overflow-y-auto overscroll-contain ${
                         isCasino
                           ? 'p-3.5 sm:p-5 border border-[#C8A14B]/45 bg-[#07261A]/80 shadow-[0_24px_60px_rgba(0,0,0,0.58)]'
                           : ''
@@ -766,47 +831,49 @@ export function ArcadeHub({
                       <MiniCrosswordCard
                         onOpenCrossword={onPlayCrossword}
                         theme={settings.theme}
-                        className="w-[196px] sm:w-[212px] lg:w-[204px] xl:w-[228px] aspect-square shrink-0"
+                        className="w-[196px] sm:w-[210px] lg:w-[min(244px,calc((100dvh_-_12rem)/2))] aspect-square shrink-0"
                       />
                       <MiniWordfindCard
                         onOpenWordfind={onPlayWordfind}
                         theme={settings.theme}
-                        className="w-[196px] sm:w-[212px] lg:w-[204px] xl:w-[228px] aspect-square shrink-0"
+                        className="w-[196px] sm:w-[210px] lg:w-[min(244px,calc((100dvh_-_12rem)/2))] aspect-square shrink-0"
                       />
                       <MiniHopBonusCard
                         onOpenHopBonus={onPlayHopBonus}
                         animated={settings.animatedPreviews}
                         theme={settings.theme}
-                        className="w-[196px] sm:w-[212px] lg:w-[204px] xl:w-[228px] aspect-square shrink-0"
+                        className="w-[196px] sm:w-[210px] lg:w-[min(244px,calc((100dvh_-_12rem)/2))] aspect-square shrink-0"
                       />
                       <MiniTicTacToeCard
                         onOpenTicTacToe={onPlayTicTacToe}
                         theme={settings.theme}
-                        className="w-[196px] sm:w-[212px] lg:w-[204px] xl:w-[228px] aspect-square shrink-0"
+                        className="w-[196px] sm:w-[210px] lg:w-[min(244px,calc((100dvh_-_12rem)/2))] aspect-square shrink-0"
                       />
                     </div>
                   )}
 
-                  <button
-                    type="button"
-                    onClick={() => {
-                      sfx.chipClick();
-                      onChangeGamesPage(2);
-                    }}
-                    disabled={gamesPage === 2}
-                    aria-label="Next games"
-                    className={`w-9 h-12 sm:w-11 sm:h-16 border flex items-center justify-center transition-colors shrink-0 ${
-                      gamesPage === 2 ? 'opacity-30 cursor-default' : 'cursor-pointer'
-                    } ${
-                      isCasino
-                        ? 'rounded-sm border-[#C8A14B]/55 bg-[#07261A]/90 text-[#F3D574] enabled:hover:bg-[#0D3826] enabled:hover:border-[#F3D574] shadow-[0_12px_28px_rgba(0,0,0,0.45)]'
-                        : darkBg
-                        ? 'rounded-xl border-white/15 bg-slate-900/80 text-white enabled:hover:bg-slate-800'
-                        : 'rounded-xl border-[#DDD6CA] bg-white/95 text-[#1F2421] enabled:hover:bg-white shadow-xs'
-                    }`}
-                  >
-                    <ChevronRight className="w-5 h-5 sm:w-6 sm:h-6" />
-                  </button>
+                  {settings.gamesLayout === 'pages' && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        sfx.chipClick();
+                        onChangeGamesPage(2);
+                      }}
+                      disabled={gamesPage === 2}
+                      aria-label="Next games"
+                      className={`w-9 h-12 sm:w-11 sm:h-16 border flex items-center justify-center transition-colors shrink-0 ${
+                        gamesPage === 2 ? 'opacity-30 cursor-default' : 'cursor-pointer'
+                      } ${
+                        isCasino
+                          ? 'rounded-sm border-[#C8A14B]/55 bg-[#07261A]/90 text-[#F3D574] enabled:hover:bg-[#0D3826] enabled:hover:border-[#F3D574] shadow-[0_12px_28px_rgba(0,0,0,0.45)]'
+                          : darkBg
+                          ? 'rounded-xl border-white/15 bg-slate-900/80 text-white enabled:hover:bg-slate-800'
+                          : 'rounded-xl border-[#DDD6CA] bg-white/95 text-[#1F2421] enabled:hover:bg-white shadow-xs'
+                      }`}
+                    >
+                      <ChevronRight className="w-5 h-5 sm:w-6 sm:h-6" />
+                    </button>
+                  )}
                 </div>
               )}
             </div>
@@ -939,7 +1006,7 @@ export function ArcadeHub({
                   type="button"
                   onClick={() => updateSettings({ gamesLayout: 'pages' })}
                   aria-pressed={settings.gamesLayout === 'pages'}
-                  className={`h-10 px-3 border text-xs font-medium flex items-center justify-center gap-2 transition-colors cursor-pointer ${
+                  className={`h-10 px-3 border text-xs font-medium flex items-center justify-center whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                     settings.gamesLayout === 'pages'
                       ? isCasino
                         ? 'rounded-sm bg-gradient-to-b from-[#E7C665] to-[#B88928] border-[#FCE79C]/60 text-[#1C1008] font-semibold'
@@ -949,14 +1016,14 @@ export function ArcadeHub({
                       : 'rounded-lg bg-[#FAF8F4] border-[#D8D1C6] text-[#2A302B] hover:bg-[#EFECE6]'
                   }`}
                 >
-                  <span>Side Arrows (&lt; &gt;)</span>
+                  <span>Arrows (&lt; &gt;)</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => updateSettings({ gamesLayout: 'scroll' })}
                   aria-pressed={settings.gamesLayout === 'scroll'}
-                  className={`h-10 px-3 border text-xs font-medium flex items-center justify-center gap-2 transition-colors cursor-pointer ${
+                  className={`h-10 px-3 border text-xs font-medium flex items-center justify-center whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                     settings.gamesLayout === 'scroll'
                       ? isCasino
                         ? 'rounded-sm bg-gradient-to-b from-[#E7C665] to-[#B88928] border-[#FCE79C]/60 text-[#1C1008] font-semibold'
@@ -967,6 +1034,43 @@ export function ArcadeHub({
                   }`}
                 >
                   <span>Scroll Down</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    updateSettings({ gamesLayout: 'single' });
+                    onChangeGamesPage(1);
+                  }}
+                  aria-pressed={settings.gamesLayout === 'single'}
+                  className={`h-10 px-3 border text-xs font-medium flex items-center justify-center whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                    settings.gamesLayout === 'single'
+                      ? isCasino
+                        ? 'rounded-sm bg-gradient-to-b from-[#E7C665] to-[#B88928] border-[#FCE79C]/60 text-[#1C1008] font-semibold'
+                        : 'rounded-lg bg-[#2D6A65] border-[#2D6A65] text-white'
+                      : isCasino
+                      ? 'rounded-sm bg-[#28160F] border-[#5D431E] text-[#E7D8B9] hover:bg-[#351D13]'
+                      : 'rounded-lg bg-[#FAF8F4] border-[#D8D1C6] text-[#2A302B] hover:bg-[#EFECE6]'
+                  }`}
+                >
+                  <span>No 2nd Page</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => updateSettings({ gamesLayout: 'sets' })}
+                  aria-pressed={settings.gamesLayout === 'sets'}
+                  className={`h-10 px-3 border text-xs font-medium flex items-center justify-center whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                    settings.gamesLayout === 'sets'
+                      ? isCasino
+                        ? 'rounded-sm bg-gradient-to-b from-[#E7C665] to-[#B88928] border-[#FCE79C]/60 text-[#1C1008] font-semibold'
+                        : 'rounded-lg bg-[#2D6A65] border-[#2D6A65] text-white'
+                      : isCasino
+                      ? 'rounded-sm bg-[#28160F] border-[#5D431E] text-[#E7D8B9] hover:bg-[#351D13]'
+                      : 'rounded-lg bg-[#FAF8F4] border-[#D8D1C6] text-[#2A302B] hover:bg-[#EFECE6]'
+                  }`}
+                >
+                  <span>Games | Set 1 &amp; 2</span>
                 </button>
               </div>
             </div>

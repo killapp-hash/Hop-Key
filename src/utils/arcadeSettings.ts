@@ -1,5 +1,5 @@
 export type ArcadeTheme = 'classic' | 'casino';
-export type GamesLayoutMode = 'pages' | 'scroll';
+export type GamesLayoutMode = 'pages' | 'scroll' | 'single' | 'sets';
 
 export interface ArcadeSettings {
   theme: ArcadeTheme;
@@ -31,7 +31,13 @@ export function loadArcadeSettings(): ArcadeSettings {
     const parsed = JSON.parse(raw) as Partial<ArcadeSettings>;
     const theme: ArcadeTheme = parsed.theme === 'classic' ? 'classic' : 'casino';
     const gamesLayout: GamesLayoutMode =
-      parsed.gamesLayout === 'scroll' ? 'scroll' : 'pages';
+      parsed.gamesLayout === 'scroll'
+        ? 'scroll'
+        : parsed.gamesLayout === 'single'
+        ? 'single'
+        : parsed.gamesLayout === 'sets'
+        ? 'sets'
+        : 'pages';
     return {
       theme,
       touchMode: Boolean(parsed.touchMode),
