@@ -37,6 +37,9 @@ import { PixelSprite } from './PixelSprite';
 
 interface GameViewProps {
   level: LevelDef;
+  totalLevels?: number;
+  levelLabelPrefix?: string;
+  allowHardMode?: boolean;
   characterId: CharacterId;
   hardMode: boolean;
   touchMode: boolean;
@@ -91,6 +94,9 @@ const DIR8_BUTTONS: {
 
 export function GameView({
   level,
+  totalLevels = LEVELS.length,
+  levelLabelPrefix = 'Level',
+  allowHardMode = true,
   characterId,
   hardMode,
   touchMode,
@@ -346,14 +352,14 @@ export function GameView({
 
           if (result === 'cleared') {
             const coinsCollected = collectedCoinValue(rt);
-            if (rt.level.id === LEVELS.length) {
+            if (rt.level.id === totalLevels) {
               sfx.gameComplete();
             }
             onLevelComplete(rt.level.id, coinsCollected, Math.round(rt.elapsedMs));
             break;
           }
 
-          if (hardModeRef.current && rt.elapsedMs >= HARD_MODE_LIMIT_MS && !rt.player.won) {
+          if (allowHardMode && hardModeRef.current && rt.elapsedMs >= HARD_MODE_LIMIT_MS && !rt.player.won) {
             rt.elapsedMs = HARD_MODE_LIMIT_MS;
             sfx.hurt();
             onSetGameState('TIME_UP');
@@ -394,11 +400,11 @@ export function GameView({
 
     rafId = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(rafId);
-  }, [onLevelComplete, onRecordClear]);
+  }, [onLevelComplete, onRecordClear, totalLevels, allowHardMode]);
 
   const world = WORLDS[level.world];
   const currentChar = CHARACTERS[characterId] ?? CHARACTERS.businessman;
-  const isFinalLevel = level.id === LEVELS.length;
+  const isFinalLevel = level.id === totalLevels;
 
   return (
     <div className="h-dvh overflow-hidden bg-slate-950 text-slate-100 flex flex-col">
@@ -418,7 +424,7 @@ export function GameView({
             <div className="min-w-0">
               <div className="font-pixel text-sm text-amber-400 truncate flex items-center gap-2">
                 <span>
-                  Level {String(level.id).padStart(2, '0')}/{LEVELS.length} · {level.name}
+                  {levelLabelPrefix} {String(level.id).padStart(2, '0')}/{totalLevels} · {level.name}
                 </span>
                 {level.isBonus && (
                   <span className="px-1.5 py-0.5 rounded bg-gradient-to-r from-rose-500 via-amber-400 to-cyan-400 text-slate-950 text-[10px] font-bold tracking-wide uppercase shrink-0">
@@ -649,7 +655,7 @@ export function GameView({
           {gameState === 'LEVEL_CLEAR' && (
             <div className="absolute inset-0 bg-slate-950/80 flex items-center justify-center p-4">
               <div className="bg-slate-900 border border-emerald-500/50 rounded-xl p-6 max-w-sm w-full text-center flex flex-col gap-4">
-                <div className="font-pixel text-xl text-emerald-400">Level {level.id} Cleared</div>
+                <div className="font-pixel text-xl text-emerald-400">{levelLabelPrefix} {level.id} Cleared</div>
                 <div className="text-sm text-slate-300">{level.name}</div>
 
                 <div className="flex items-center justify-center gap-4 text-sm text-slate-200 tabular-nums py-1">
@@ -687,7 +693,7 @@ export function GameView({
                       onClick={onNextLevel}
                       className="h-10 px-4 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-sm cursor-pointer"
                     >
-                      Next Level ({level.id + 1}/{LEVELS.length})
+                      Next {levelLabelPrefix} ({level.id + 1}/{totalLevels})
                     </button>
                   )}
                   <button
@@ -695,7 +701,7 @@ export function GameView({
                     onClick={resetRuntime}
                     className="h-10 px-4 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 font-medium text-sm cursor-pointer"
                   >
-                    Replay Level
+                    Replay {levelLabelPrefix}
                   </button>
                   <button
                     type="button"
@@ -717,10 +723,12 @@ export function GameView({
                   <Trophy className="w-6 h-6" />
                 </div>
                 <div className="font-pixel text-xl text-amber-400">
-                  {level.isBonus ? 'Bonus Vault Cleared!' : `All ${LEVELS.length} Levels Complete`}
+                  {level.isBonus ? `All ${totalLevels} Bonus Levels Cleared!` : `All ${totalLevels} Levels Complete`}
                 </div>
                 <p className="text-sm text-slate-300">
-                  You conquered every puzzle from City to Solar Core as {currentChar.name}!
+                  {level.isBonus
+                    ? `You gathered rainbow treasure across every bonus stage as ${currentChar.name}!`
+                    : `You conquered every puzzle from City to Solar Core as ${currentChar.name}!`}
                 </p>
                 <div className="flex items-center justify-center gap-4 text-sm text-slate-200 tabular-nums">
                   <span>Coin Score: {hud.coins}/{hud.totalCoins}</span>
@@ -748,7 +756,7 @@ export function GameView({
                     onClick={resetRuntime}
                     className="flex-1 h-10 px-4 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 font-medium text-sm cursor-pointer"
                   >
-                    Replay Level {LEVELS.length}
+                    Replay {levelLabelPrefix} {totalLevels}
                   </button>
                 </div>
               </div>

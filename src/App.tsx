@@ -2,19 +2,23 @@ import { Lock } from 'lucide-react';
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { arcadeMusic } from './audio/music';
 import { sfx } from './audio/sfx';
-import { ArcadeHub, HubTab } from './components/ArcadeHub';
+import { ArcadeHub, GamesPage, HubTab } from './components/ArcadeHub';
 import { BaccaratGame } from './components/BaccaratGame';
 import { BlackjackGame } from './components/BlackjackGame';
 import { CasinoGameId } from './components/CasinoHubGrid';
 import { CrapsGame } from './components/CrapsGame';
+import { CrosswordGame } from './components/CrosswordGame';
 import { GameView } from './components/GameView';
+import { HopBonusHub } from './components/HopBonusHub';
 import { RouletteGame } from './components/RouletteGame';
 import { SeagullGame } from './components/SeagullGame';
 import { SignInScreen } from './components/SignInScreen';
 import { SlotsGame } from './components/SlotsGame';
 import { SudokuGame } from './components/SudokuGame';
+import { TicTacToeGame } from './components/TicTacToeGame';
 import { TitleScreen } from './components/TitleScreen';
 import { VideoPokerGame } from './components/VideoPokerGame';
+import { WordfindGame } from './components/WordfindGame';
 import { LEVELS } from './data/levels';
 import { CharacterId, GameState, HomeBgScene, SaveData } from './types/game';
 import { loadArcadeSettings, saveArcadeSettings } from './utils/arcadeSettings';
@@ -156,11 +160,16 @@ export default function App() {
   const [profiles, setProfiles] = useState<ProfilesStore>(() => loadProfiles());
   const [activeProfileKey, setActiveProfileKey] = useState<string | null>(null);
   const [hubTab, setHubTab] = useState<HubTab>('games');
+  const [gamesPage, setGamesPage] = useState<GamesPage>(1);
   const [activeView, setActiveView] = useState<
     | 'ARCADE_HUB'
     | 'HOP_AND_KEY'
     | 'SUDOKU'
     | 'SEAGULL'
+    | 'CROSSWORD'
+    | 'WORDFIND'
+    | 'HOP_BONUS'
+    | 'TIC_TAC_TOE'
     | CasinoGameId
   >('ARCADE_HUB');
   const [gameState, setGameState] = useState<GameState>('SIGN_IN');
@@ -478,6 +487,26 @@ export default function App() {
     setActiveView('SEAGULL');
   }, []);
 
+  const handleOpenCrossword = useCallback(() => {
+    setGamesPage(2);
+    setActiveView('CROSSWORD');
+  }, []);
+
+  const handleOpenWordfind = useCallback(() => {
+    setGamesPage(2);
+    setActiveView('WORDFIND');
+  }, []);
+
+  const handleOpenHopBonus = useCallback(() => {
+    setGamesPage(2);
+    setActiveView('HOP_BONUS');
+  }, []);
+
+  const handleOpenTicTacToe = useCallback(() => {
+    setGamesPage(2);
+    setActiveView('TIC_TAC_TOE');
+  }, []);
+
   const handleOpenCasinoGame = useCallback((game: CasinoGameId) => {
     setHubTab('casino');
     setActiveView(game);
@@ -498,10 +527,16 @@ export default function App() {
     return (
       <ArcadeHub
         hubTab={hubTab}
+        gamesPage={gamesPage}
         onChangeHubTab={setHubTab}
+        onChangeGamesPage={setGamesPage}
         onPlayHopAndKey={handleOpenHopAndKey}
         onPlaySudoku={handleOpenSudoku}
         onPlaySeagull={handleOpenSeagull}
+        onPlayCrossword={handleOpenCrossword}
+        onPlayWordfind={handleOpenWordfind}
+        onPlayHopBonus={handleOpenHopBonus}
+        onPlayTicTacToe={handleOpenTicTacToe}
         onPlayCasinoGame={handleOpenCasinoGame}
       />
     );
@@ -513,6 +548,22 @@ export default function App() {
 
   if (activeView === 'SEAGULL') {
     return <SeagullGame onBackToArcade={handleBackToArcade} />;
+  }
+
+  if (activeView === 'CROSSWORD') {
+    return <CrosswordGame onBackToArcade={handleBackToArcade} />;
+  }
+
+  if (activeView === 'WORDFIND') {
+    return <WordfindGame onBackToArcade={handleBackToArcade} />;
+  }
+
+  if (activeView === 'HOP_BONUS') {
+    return <HopBonusHub onBackToArcade={handleBackToArcade} />;
+  }
+
+  if (activeView === 'TIC_TAC_TOE') {
+    return <TicTacToeGame onBackToArcade={handleBackToArcade} />;
   }
 
   if (activeView === 'ROULETTE') {

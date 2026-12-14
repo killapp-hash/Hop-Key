@@ -1,4 +1,5 @@
 export type ArcadeTheme = 'classic' | 'casino';
+export type GamesLayoutMode = 'pages' | 'scroll';
 
 export interface ArcadeSettings {
   theme: ArcadeTheme;
@@ -6,6 +7,7 @@ export interface ArcadeSettings {
   bgColor: string;
   muted: boolean;
   animatedPreviews: boolean;
+  gamesLayout: GamesLayoutMode;
 }
 
 export const DEFAULT_ARCADE_BG = '#F6F4EF';
@@ -19,6 +21,7 @@ const DEFAULT_SETTINGS: ArcadeSettings = {
   bgColor: DEFAULT_CASINO_BG,
   muted: false,
   animatedPreviews: true,
+  gamesLayout: 'pages',
 };
 
 export function loadArcadeSettings(): ArcadeSettings {
@@ -27,6 +30,8 @@ export function loadArcadeSettings(): ArcadeSettings {
     if (!raw) return DEFAULT_SETTINGS;
     const parsed = JSON.parse(raw) as Partial<ArcadeSettings>;
     const theme: ArcadeTheme = parsed.theme === 'classic' ? 'classic' : 'casino';
+    const gamesLayout: GamesLayoutMode =
+      parsed.gamesLayout === 'scroll' ? 'scroll' : 'pages';
     return {
       theme,
       touchMode: Boolean(parsed.touchMode),
@@ -39,6 +44,7 @@ export function loadArcadeSettings(): ArcadeSettings {
       muted: Boolean(parsed.muted),
       animatedPreviews:
         parsed.animatedPreviews !== undefined ? Boolean(parsed.animatedPreviews) : true,
+      gamesLayout,
     };
   } catch {
     return DEFAULT_SETTINGS;
