@@ -12,6 +12,11 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import { sfx } from '../audio/sfx';
 import {
+  DEFAULT_CASINO_BANKROLL,
+  loadCasinoBankroll,
+  saveCasinoBankroll,
+} from '../engine/casinoBankroll';
+import {
   BoltBlock,
   buildBoltBlocks,
   CITY_TILE_W,
@@ -34,23 +39,29 @@ import {
   saveArcadeSettings,
 } from '../utils/arcadeSettings';
 import { isDarkHex } from '../utils/colors';
+import { CasinoGameId, CasinoHubGrid } from './CasinoHubGrid';
 import { CasinoTableBackdrop } from './CasinoTableBackdrop';
 import { MiniHopAndKeyCard } from './MiniHopAndKeyCard';
 import { MiniSudokuCard } from './MiniSudokuCard';
 
+export type HubTab = 'games' | 'casino';
+
 const BG_COLOR_PRESETS = [
   { label: 'Warm Paper', hex: '#F6F4EF' },
   { label: 'Sky Blue', hex: '#DBEAFE' },
-  { label: 'Meadow Mint', hex: '#DCFCE7' },
+  { label: 'Arcade Midnight', hex: '#11162B' },
   { label: 'Casino Felt', hex: '#0B3B28' },
   { label: 'Burgundy Velvet', hex: '#3B0D16' },
   { label: 'Mahogany Parlor', hex: '#24140D' },
 ];
 
 interface ArcadeHubProps {
+  hubTab: HubTab;
+  onChangeHubTab: (tab: HubTab) => void;
   onPlayHopAndKey: () => void;
   onPlaySudoku: () => void;
   onPlaySeagull: () => void;
+  onPlayCasinoGame: (game: CasinoGameId) => void;
 }
 
 const PREVIEW_W = 180;
@@ -58,13 +69,29 @@ const PREVIEW_H = 320;
 const PREVIEW_SEA_Y = PREVIEW_H - 28;
 
 export function ArcadeHub({
+  hubTab,
+  onChangeHubTab,
   onPlayHopAndKey,
   onPlaySudoku,
   onPlaySeagull,
+  onPlayCasinoGame,
 }: ArcadeHubProps) {
   const previewCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settings, setSettings] = useState<ArcadeSettings>(() => loadArcadeSettings());
+  const [casinoBankroll, setCasinoBankroll] = useState<number>(() => loadCasinoBankroll());
+
+  useEffect(() => {
+    if (hubTab === 'casino') {
+      setCasinoBankroll(loadCasinoBankroll());
+    }
+  }, [hubTab]);
+
+  const handleCasinoRebuy = () => {
+    sfx.coin();
+    saveCasinoBankroll(DEFAULT_CASINO_BANKROLL);
+    setCasinoBankroll(DEFAULT_CASINO_BANKROLL);
+  };
 
   const updateSettings = (patch: Partial<ArcadeSettings>) => {
     setSettings((prev) => {
@@ -97,10 +124,10 @@ export function ArcadeHub({
   }, [settingsOpen]);
 
   useEffect(() => {
+    if (hubTab !== 'games') return undefined;
     let rafId = 0;
     const start = performance.now();
 
-    // High long clouds matching the real game screen
     const clouds = [
       { x: -18, y: 16, w: 96, h: 22, isStorm: true },
       { x: 92, y: 26, w: 102, h: 24, isStorm: true },
@@ -108,7 +135,6 @@ export function ArcadeHub({
       { x: 118, y: 46, w: 94, h: 21, isStorm: true },
     ];
 
-    // Staggered repeating thunderbolt slots so lots of thunder strikes constantly
     const boltSlots = [
       { x: 26, y: 37, phaseOffset: 0.0 },
       { x: 142, y: 49, phaseOffset: 0.35 },
@@ -125,7 +151,6 @@ export function ArcadeHub({
       if (ctx) {
         ctx.imageSmoothingEnabled = false;
 
-        // Calculate active bolts & thunder flash
         const activeBolts: BoltBlock[][] = [];
         let flash = 0;
         const period = 1.8;
@@ -148,30 +173,17 @@ export function ArcadeHub({
         });
 
         const cityOffset = (elapsedSec * 12) % CITY_TILE_W;
-
-        // 1) Exact stormy pixel sky + flash
         drawStormSky(ctx, PREVIEW_W, PREVIEW_SEA_Y, flash);
-
-        // 2) Exact coastal pixel city
         drawPixelCity(ctx, PREVIEW_W, PREVIEW_SEA_Y, cityOffset, elapsedSec);
-
-        // 3) Exact pixel rain
         drawPixelRain(ctx, PREVIEW_W, PREVIEW_SEA_Y, settings.animatedPreviews ? now : start);
-
-        // 4) Lots of thunderbolts straight underneath storm clouds
         for (const blocks of activeBolts) {
           drawLightningBolt(ctx, blocks);
         }
-
-        // 5) Exact high, long pixel clouds (no lightning icons)
         for (const c of clouds) {
           drawPixelCloud(ctx, c, flash > 0.15);
         }
-
-        // 6) Exact flat #18a6cb sea
         drawFlatCeruleanSea(ctx, PREVIEW_W, PREVIEW_H, PREVIEW_SEA_Y, cityOffset);
 
-        // 7) Exact pixel-art Seagull flapping mid-sky
         const wingStep = Math.floor(elapsedSec * 7) % 3;
         const frameIdx = wingStep === 0 ? 0 : wingStep === 1 ? 1 : 2;
         const birdY = Math.round(PREVIEW_H * 0.53 + Math.sin(elapsedSec * 3.2) * 5);
@@ -194,12 +206,12 @@ export function ArcadeHub({
     }
     render(start);
     return undefined;
-  }, [settings.animatedPreviews]);
+  }, [settings.animatedPreviews, hubTab]);
 
   const isCasino = settings.theme === 'casino';
   const darkBg = isDarkHex(settings.bgColor);
 
-  const casinoAtmosphereStyle = isCasino
+  const pageAtmosphereStyle = isCasino
     ? {
         backgroundColor: settings.bgColor,
         backgroundImage:
@@ -209,20 +221,18 @@ export function ArcadeHub({
 
   return (
     <div
-      className={`min-h-screen flex flex-col transition-colors duration-200 ${
-        isCasino
-          ? 'font-google-sans text-[#FAF3E0]'
-          : `font-google-sans ${darkBg ? 'text-slate-100' : 'text-[#1F2421]'}`
+      className={`min-h-screen flex flex-col transition-colors duration-200 font-google-sans ${
+        darkBg ? 'text-[#FAF3E0]' : 'text-[#1F2421]'
       }`}
-      style={casinoAtmosphereStyle}
+      style={pageAtmosphereStyle}
     >
-      {/* Full-Width Minimal Top Bar */}
+      {/* Full-Width Top Bar */}
       <header
         className={`border-b transition-colors duration-200 ${
           isCasino
             ? 'border-[#C8A14B]/55 bg-[#080603]/95'
             : darkBg
-            ? 'border-white/15'
+            ? 'border-white/15 bg-slate-950/60'
             : 'border-[#E3DDD3]'
         }`}
       >
@@ -243,7 +253,7 @@ export function ArcadeHub({
                 src="/assets/aistudio/image_002c882d.png"
                 alt="ARCADE"
                 referrerPolicy="no-referrer"
-                className="h-9 sm:h-11 w-auto max-w-[60vw] object-contain block"
+                className="h-9 sm:h-11 w-auto max-w-[55vw] object-contain block"
               />
             </div>
           ) : (
@@ -257,22 +267,50 @@ export function ArcadeHub({
           )}
 
           <nav aria-label="Primary" className="flex items-center gap-6">
-            <a
-              href="#games"
-              className={`text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
-                isCasino
-                  ? 'font-casino tracking-wider text-[#E7D8B9] hover:text-[#F3D574]'
+            <button
+              type="button"
+              onClick={() => onChangeHubTab('games')}
+              className={`text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer py-1 border-b-2 ${
+                hubTab === 'games'
+                  ? isCasino
+                    ? 'font-casino tracking-wider text-[#F3D574] border-[#F3D574]'
+                    : darkBg
+                    ? 'font-google-sans text-white border-sky-400'
+                    : 'font-google-sans text-[#1F2421] border-[#2D6A65]'
+                  : isCasino
+                  ? 'font-casino tracking-wider text-[#E7D8B9] hover:text-[#F3D574] border-transparent'
                   : darkBg
-                  ? 'font-google-sans text-slate-300 hover:text-white'
-                  : 'font-google-sans text-[#4D554F] hover:text-[#1F2421]'
+                  ? 'font-google-sans text-slate-300 hover:text-white border-transparent'
+                  : 'font-google-sans text-[#4D554F] hover:text-[#1F2421] border-transparent'
               }`}
             >
               Games
-            </a>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onChangeHubTab('casino')}
+              className={`text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer py-1 border-b-2 ${
+                hubTab === 'casino'
+                  ? isCasino
+                    ? 'font-casino tracking-wider text-[#F3D574] border-[#F3D574]'
+                    : darkBg
+                    ? 'font-google-sans text-white border-amber-400'
+                    : 'font-google-sans text-[#1F2421] border-[#2D6A65]'
+                  : isCasino
+                  ? 'font-casino tracking-wider text-[#E7D8B9] hover:text-[#F3D574] border-transparent'
+                  : darkBg
+                  ? 'font-google-sans text-slate-300 hover:text-white border-transparent'
+                  : 'font-google-sans text-[#4D554F] hover:text-[#1F2421] border-transparent'
+              }`}
+            >
+              Casino
+            </button>
+
             <button
               type="button"
               onClick={() => setSettingsOpen(true)}
-              className={`text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer py-1 border-b-2 border-transparent ${
                 isCasino
                   ? 'font-casino tracking-wider text-[#E7D8B9] hover:text-[#F3D574]'
                   : darkBg
@@ -292,145 +330,160 @@ export function ArcadeHub({
           isCasino ? 'py-4' : 'py-6'
         }`}
       >
-        {isCasino && <CasinoTableBackdrop animated={settings.animatedPreviews} />}
+        {hubTab === 'games' ? (
+          <>
+            {isCasino && <CasinoTableBackdrop animated={settings.animatedPreviews} />}
 
-        {/* Hop & Key (1:1) + Sudoku (1:1, 1/2 height) beside Seagull Skies (9:16) and NZ Driving Simulator */}
-        <div
-          className={`relative z-10 flex flex-col md:flex-row md:flex-wrap lg:flex-nowrap items-center md:items-end justify-center gap-5 shrink-0 ${
-            isCasino
-              ? '[--seagull-h:480px] md:[--seagull-h:500px] lg:[--seagull-h:min(calc(100dvh_-_10rem),48vw,740px)] p-4 sm:p-5 border border-[#C8A14B]/45 bg-[#07261A]/70 backdrop-blur-[2px] shadow-[0_24px_60px_rgba(0,0,0,0.55)]'
-              : '[--seagull-h:480px] md:[--seagull-h:500px] lg:[--seagull-h:min(calc(100dvh_-_7.5rem),48vw,760px)]'
-          }`}
-        >
-          <div className="flex flex-col items-center md:items-end gap-5 shrink-0">
-            <MiniHopAndKeyCard
-              onPlayHopAndKey={onPlayHopAndKey}
+            {/* Arcade Games Showcase */}
+            <div
+              className={`relative z-10 flex flex-col md:flex-row md:flex-wrap lg:flex-nowrap items-center md:items-end justify-center gap-5 shrink-0 ${
+                isCasino
+                  ? '[--seagull-h:430px] md:[--seagull-h:450px] lg:[--seagull-h:min(calc(100dvh_-_11.5rem),34vw,550px)] p-4 sm:p-5 border border-[#C8A14B]/45 bg-[#07261A]/75 backdrop-blur-[2px] shadow-[0_24px_60px_rgba(0,0,0,0.58)]'
+                  : '[--seagull-h:430px] md:[--seagull-h:450px] lg:[--seagull-h:min(calc(100dvh_-_11rem),33vw,540px)]'
+              }`}
+            >
+              <div className="flex flex-col items-center md:items-end gap-5 shrink-0">
+                <MiniHopAndKeyCard
+                  onPlayHopAndKey={onPlayHopAndKey}
+                  animated={settings.animatedPreviews}
+                  theme={settings.theme}
+                  className="h-[calc(var(--seagull-h)_*_0.5_-_0.625rem)] aspect-square shrink-0"
+                />
+                <MiniSudokuCard
+                  onOpenFullSudoku={onPlaySudoku}
+                  theme={settings.theme}
+                  className="h-[calc(var(--seagull-h)_*_0.5_-_0.625rem)] aspect-square shrink-0"
+                />
+              </div>
+
+              <button
+                type="button"
+                onClick={onPlaySeagull}
+                aria-label="Play Seagull Skies"
+                className={`group relative h-[var(--seagull-h)] aspect-[9/16] rounded-none overflow-hidden bg-[#1e293b] text-left cursor-pointer block shrink-0 ${
+                  isCasino
+                    ? 'border-2 border-[#C8A14B] ring-1 ring-inset ring-[#F3D574]/35 shadow-[0_14px_34px_rgba(0,0,0,0.48)]'
+                    : 'border border-[#DDD6CA] shadow-xs'
+                }`}
+              >
+                <canvas
+                  ref={previewCanvasRef}
+                  width={PREVIEW_W}
+                  height={PREVIEW_H}
+                  className="w-full h-full block [image-rendering:pixelated]"
+                />
+
+                <div
+                  className={`absolute inset-0 pointer-events-none ${
+                    isCasino
+                      ? 'bg-gradient-to-t from-[#140A06]/85 via-transparent to-transparent'
+                      : 'bg-gradient-to-t from-slate-950/75 via-transparent to-transparent'
+                  }`}
+                />
+
+                <div className="absolute inset-x-0 bottom-0 px-5 py-4 flex items-end justify-between gap-3">
+                  <div className="flex flex-col gap-0.5">
+                    <span
+                      className={`leading-tight ${
+                        isCasino
+                          ? 'font-casino font-bold text-base tracking-wide text-[#FAF3E0]'
+                          : 'font-google-sans font-medium text-base text-white'
+                      }`}
+                    >
+                      THE ARCADE
+                    </span>
+                    <span
+                      className={`text-xs ${
+                        isCasino ? 'font-casino italic text-[#E7C665]' : 'font-google-sans text-slate-200'
+                      }`}
+                    >
+                      Seagull Skies
+                    </span>
+                  </div>
+                  <span
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs transition-colors whitespace-nowrap shrink-0 ${
+                      isCasino
+                        ? 'rounded-sm bg-gradient-to-b from-[#E7C665] to-[#B88928] group-hover:from-[#F2D57B] group-hover:to-[#C8962E] text-[#1C1008] font-semibold border border-[#FCE79C]/60 shadow-sm'
+                        : 'rounded-lg bg-[#2D6A65] group-hover:bg-[#235450] text-white font-medium'
+                    }`}
+                  >
+                    <span>Play</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </span>
+                </div>
+              </button>
+
+              <a
+                href="https://ai.studio/apps/a9a50a14-62f6-4efd-a269-e46e3e2e567f?fullscreenApplet=true"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Play NZ Driving Simulator"
+                className={`group relative h-[var(--seagull-h)] aspect-[510/692] rounded-none overflow-hidden bg-[#0f172a] text-left cursor-pointer block shrink-0 ${
+                  isCasino
+                    ? 'border-2 border-[#C8A14B] ring-1 ring-inset ring-[#F3D574]/35 shadow-[0_14px_34px_rgba(0,0,0,0.48)]'
+                    : 'border border-[#DDD6CA] shadow-xs'
+                }`}
+              >
+                <img
+                  src="/assets/aistudio/_____2026-12-12_214635_2a7812ab.png"
+                  alt="NZ Driving Simulator"
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover block"
+                />
+
+                <div
+                  className={`absolute inset-0 pointer-events-none ${
+                    isCasino
+                      ? 'bg-gradient-to-t from-[#140A06]/85 via-transparent to-transparent'
+                      : 'bg-gradient-to-t from-slate-950/75 via-transparent to-transparent'
+                  }`}
+                />
+
+                <div className="absolute inset-x-0 bottom-0 px-5 py-4 flex items-end justify-between gap-3">
+                  <div className="flex flex-col gap-0.5">
+                    <span
+                      className={`leading-tight ${
+                        isCasino
+                          ? 'font-casino font-bold text-base tracking-wide text-[#FAF3E0]'
+                          : 'font-google-sans font-medium text-base text-white'
+                      }`}
+                    >
+                      THE ARCADE
+                    </span>
+                    <span
+                      className={`text-xs ${
+                        isCasino ? 'font-casino italic text-[#E7C665]' : 'font-google-sans text-slate-200'
+                      }`}
+                    >
+                      NZ Driving Simulator
+                    </span>
+                  </div>
+                  <span
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs transition-colors whitespace-nowrap shrink-0 ${
+                      isCasino
+                        ? 'rounded-sm bg-gradient-to-b from-[#E7C665] to-[#B88928] group-hover:from-[#F2D57B] group-hover:to-[#C8962E] text-[#1C1008] font-semibold border border-[#FCE79C]/60 shadow-sm'
+                        : 'rounded-lg bg-[#2D6A65] group-hover:bg-[#235450] text-white font-medium'
+                    }`}
+                  >
+                    <span>Play</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </span>
+                </div>
+              </a>
+            </div>
+          </>
+        ) : (
+          <>
+            <CasinoTableBackdrop animated={settings.animatedPreviews} />
+            <CasinoHubGrid
+              theme={settings.theme}
               animated={settings.animatedPreviews}
-              theme={settings.theme}
-              className="h-[calc(var(--seagull-h)_*_0.5_-_0.625rem)] aspect-square shrink-0"
+              bankroll={casinoBankroll}
+              onRebuy={handleCasinoRebuy}
+              onSelectGame={onPlayCasinoGame}
             />
-            <MiniSudokuCard
-              onOpenFullSudoku={onPlaySudoku}
-              theme={settings.theme}
-              className="h-[calc(var(--seagull-h)_*_0.5_-_0.625rem)] aspect-square shrink-0"
-            />
-          </div>
-
-          <button
-            type="button"
-            onClick={onPlaySeagull}
-            aria-label="Play Seagull Skies"
-            className={`group relative h-[var(--seagull-h)] aspect-[9/16] rounded-none overflow-hidden bg-[#1e293b] text-left cursor-pointer block shrink-0 ${
-              isCasino
-                ? 'border-2 border-[#C8A14B] ring-1 ring-inset ring-[#F3D574]/35 shadow-[0_14px_34px_rgba(0,0,0,0.48)]'
-                : 'border border-[#DDD6CA] shadow-xs'
-            }`}
-          >
-            <canvas
-              ref={previewCanvasRef}
-              width={PREVIEW_W}
-              height={PREVIEW_H}
-              className="w-full h-full block [image-rendering:pixelated]"
-            />
-
-            <div
-              className={`absolute inset-0 pointer-events-none ${
-                isCasino
-                  ? 'bg-gradient-to-t from-[#140A06]/85 via-transparent to-transparent'
-                  : 'bg-gradient-to-t from-slate-950/75 via-transparent to-transparent'
-              }`}
-            />
-
-            <div className="absolute inset-x-0 bottom-0 px-5 py-4 flex items-end justify-between gap-3">
-              <div className="flex flex-col gap-0.5">
-                <span
-                  className={`leading-tight ${
-                    isCasino
-                      ? 'font-casino font-bold text-base tracking-wide text-[#FAF3E0]'
-                      : 'font-google-sans font-medium text-base text-white'
-                  }`}
-                >
-                  THE ARCADE
-                </span>
-                <span
-                  className={`text-xs ${
-                    isCasino ? 'font-casino italic text-[#E7C665]' : 'font-google-sans text-slate-200'
-                  }`}
-                >
-                  Seagull Skies
-                </span>
-              </div>
-              <span
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs transition-colors whitespace-nowrap shrink-0 ${
-                  isCasino
-                    ? 'rounded-sm bg-gradient-to-b from-[#E7C665] to-[#B88928] group-hover:from-[#F2D57B] group-hover:to-[#C8962E] text-[#1C1008] font-semibold border border-[#FCE79C]/60 shadow-sm'
-                    : 'rounded-lg bg-[#2D6A65] group-hover:bg-[#235450] text-white font-medium'
-                }`}
-              >
-                <span>Play</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </span>
-            </div>
-          </button>
-
-          <a
-            href="https://ai.studio/apps/a9a50a14-62f6-4efd-a269-e46e3e2e567f?fullscreenApplet=true"
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="Play NZ Driving Simulator"
-            className={`group relative h-[var(--seagull-h)] aspect-[510/692] rounded-none overflow-hidden bg-[#0f172a] text-left cursor-pointer block shrink-0 ${
-              isCasino
-                ? 'border-2 border-[#C8A14B] ring-1 ring-inset ring-[#F3D574]/35 shadow-[0_14px_34px_rgba(0,0,0,0.48)]'
-                : 'border border-[#DDD6CA] shadow-xs'
-            }`}
-          >
-            <img
-              src="/assets/aistudio/_____2026-12-12_214635_2a7812ab.png"
-              alt="NZ Driving Simulator"
-              referrerPolicy="no-referrer"
-              className="w-full h-full object-cover block"
-            />
-
-            <div
-              className={`absolute inset-0 pointer-events-none ${
-                isCasino
-                  ? 'bg-gradient-to-t from-[#140A06]/85 via-transparent to-transparent'
-                  : 'bg-gradient-to-t from-slate-950/75 via-transparent to-transparent'
-              }`}
-            />
-
-            <div className="absolute inset-x-0 bottom-0 px-5 py-4 flex items-end justify-between gap-3">
-              <div className="flex flex-col gap-0.5">
-                <span
-                  className={`leading-tight ${
-                    isCasino
-                      ? 'font-casino font-bold text-base tracking-wide text-[#FAF3E0]'
-                      : 'font-google-sans font-medium text-base text-white'
-                  }`}
-                >
-                  THE ARCADE
-                </span>
-                <span
-                  className={`text-xs ${
-                    isCasino ? 'font-casino italic text-[#E7C665]' : 'font-google-sans text-slate-200'
-                  }`}
-                >
-                  NZ Driving Simulator
-                </span>
-              </div>
-              <span
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs transition-colors whitespace-nowrap shrink-0 ${
-                  isCasino
-                    ? 'rounded-sm bg-gradient-to-b from-[#E7C665] to-[#B88928] group-hover:from-[#F2D57B] group-hover:to-[#C8962E] text-[#1C1008] font-semibold border border-[#FCE79C]/60 shadow-sm'
-                    : 'rounded-lg bg-[#2D6A65] group-hover:bg-[#235450] text-white font-medium'
-                }`}
-              >
-                <span>Play</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </span>
-            </div>
-          </a>
-        </div>
+          </>
+        )}
       </main>
 
       {/* Arcade Settings Modal */}

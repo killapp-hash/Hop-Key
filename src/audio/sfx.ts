@@ -114,6 +114,35 @@ class SoundEngine {
       this.playTone(n, n, 0.16, 'square', 0.07, idx * 0.1);
     });
   }
+
+  chipClick() {
+    this.playTone(1450, 920, 0.045, 'triangle', 0.06);
+  }
+
+  wheelTick() {
+    this.playTone(680, 420, 0.025, 'triangle', 0.03);
+  }
+
+  cardFlip() {
+    this.playTone(420, 760, 0.04, 'triangle', 0.05);
+  }
+
+  diceRoll() {
+    this.playTone(260, 180, 0.05, 'square', 0.04);
+    this.playTone(340, 220, 0.05, 'triangle', 0.05, 0.05);
+    this.playTone(300, 190, 0.05, 'square', 0.04, 0.1);
+  }
+
+  slotTick() {
+    this.playTone(540, 440, 0.03, 'square', 0.04);
+  }
+
+  rouletteWin() {
+    const notes = [587.33, 739.99, 880, 1174.66];
+    notes.forEach((n, idx) => {
+      this.playTone(n, n, 0.14, 'triangle', 0.08, idx * 0.075);
+    });
+  }
 }
 
 export const sfx = new SoundEngine();

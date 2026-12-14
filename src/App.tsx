@@ -2,12 +2,19 @@ import { Lock } from 'lucide-react';
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { arcadeMusic } from './audio/music';
 import { sfx } from './audio/sfx';
-import { ArcadeHub } from './components/ArcadeHub';
+import { ArcadeHub, HubTab } from './components/ArcadeHub';
+import { BaccaratGame } from './components/BaccaratGame';
+import { BlackjackGame } from './components/BlackjackGame';
+import { CasinoGameId } from './components/CasinoHubGrid';
+import { CrapsGame } from './components/CrapsGame';
 import { GameView } from './components/GameView';
+import { RouletteGame } from './components/RouletteGame';
 import { SeagullGame } from './components/SeagullGame';
 import { SignInScreen } from './components/SignInScreen';
+import { SlotsGame } from './components/SlotsGame';
 import { SudokuGame } from './components/SudokuGame';
 import { TitleScreen } from './components/TitleScreen';
+import { VideoPokerGame } from './components/VideoPokerGame';
 import { LEVELS } from './data/levels';
 import { CharacterId, GameState, HomeBgScene, SaveData } from './types/game';
 import { loadArcadeSettings, saveArcadeSettings } from './utils/arcadeSettings';
@@ -148,7 +155,14 @@ function persistProfiles(store: ProfilesStore) {
 export default function App() {
   const [profiles, setProfiles] = useState<ProfilesStore>(() => loadProfiles());
   const [activeProfileKey, setActiveProfileKey] = useState<string | null>(null);
-  const [activeView, setActiveView] = useState<'ARCADE_HUB' | 'HOP_AND_KEY' | 'SUDOKU' | 'SEAGULL'>('ARCADE_HUB');
+  const [hubTab, setHubTab] = useState<HubTab>('games');
+  const [activeView, setActiveView] = useState<
+    | 'ARCADE_HUB'
+    | 'HOP_AND_KEY'
+    | 'SUDOKU'
+    | 'SEAGULL'
+    | CasinoGameId
+  >('ARCADE_HUB');
   const [gameState, setGameState] = useState<GameState>('SIGN_IN');
   const [activeLevelId, setActiveLevelId] = useState<number>(1);
   const [lv95PwOpen, setLv95PwOpen] = useState(false);
@@ -464,17 +478,31 @@ export default function App() {
     setActiveView('SEAGULL');
   }, []);
 
+  const handleOpenCasinoGame = useCallback((game: CasinoGameId) => {
+    setHubTab('casino');
+    setActiveView(game);
+  }, []);
+
   const handleBackToArcade = useCallback(() => {
     setLv95PwOpen(false);
+    setHubTab('games');
+    setActiveView('ARCADE_HUB');
+  }, []);
+
+  const handleBackToCasino = useCallback(() => {
+    setHubTab('casino');
     setActiveView('ARCADE_HUB');
   }, []);
 
   if (activeView === 'ARCADE_HUB') {
     return (
       <ArcadeHub
+        hubTab={hubTab}
+        onChangeHubTab={setHubTab}
         onPlayHopAndKey={handleOpenHopAndKey}
         onPlaySudoku={handleOpenSudoku}
         onPlaySeagull={handleOpenSeagull}
+        onPlayCasinoGame={handleOpenCasinoGame}
       />
     );
   }
@@ -485,6 +513,30 @@ export default function App() {
 
   if (activeView === 'SEAGULL') {
     return <SeagullGame onBackToArcade={handleBackToArcade} />;
+  }
+
+  if (activeView === 'ROULETTE') {
+    return <RouletteGame onBackToCasino={handleBackToCasino} />;
+  }
+
+  if (activeView === 'BLACKJACK') {
+    return <BlackjackGame onBackToCasino={handleBackToCasino} />;
+  }
+
+  if (activeView === 'SLOTS') {
+    return <SlotsGame onBackToCasino={handleBackToCasino} />;
+  }
+
+  if (activeView === 'CRAPS') {
+    return <CrapsGame onBackToCasino={handleBackToCasino} />;
+  }
+
+  if (activeView === 'POKER') {
+    return <VideoPokerGame onBackToCasino={handleBackToCasino} />;
+  }
+
+  if (activeView === 'BACCARAT') {
+    return <BaccaratGame onBackToCasino={handleBackToCasino} />;
   }
 
   const savedNicknames = Object.values(profiles).map((p) => p.nickname);
