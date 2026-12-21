@@ -16,10 +16,10 @@ export interface SudokuPuzzle {
 }
 
 const TARGET_CLUES: Record<SudokuDifficulty, number> = {
-  easy: 39,
-  medium: 32,
-  hard: 26,
-  impossible: 21,
+  easy: 50,
+  medium: 42,
+  hard: 35,
+  impossible: 28,
 };
 
 function shuffled<T>(arr: T[]): T[] {

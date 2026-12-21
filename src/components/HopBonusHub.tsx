@@ -91,7 +91,7 @@ export function HopBonusHub({ onBackToArcade }: HopBonusHubProps) {
     sfx.muted = arcadeSettings.muted;
     arcadeMusic.sync(musicEnabled, arcadeSettings.muted);
     return () => {
-      arcadeMusic.sync(false, true);
+      arcadeMusic.sync(false, arcadeSettings.muted);
     };
   }, [musicEnabled, arcadeSettings.muted]);
 

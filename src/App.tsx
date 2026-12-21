@@ -6,6 +6,7 @@ import { ArcadeHub, GamesPage, HubTab } from './components/ArcadeHub';
 import { BaccaratGame } from './components/BaccaratGame';
 import { BlackjackGame } from './components/BlackjackGame';
 import { CasinoGameId } from './components/CasinoHubGrid';
+import { ChessGame } from './components/ChessGame';
 import { CrapsGame } from './components/CrapsGame';
 import { CrosswordGame } from './components/CrosswordGame';
 import { GameView } from './components/GameView';
@@ -170,6 +171,7 @@ export default function App() {
     | 'WORDFIND'
     | 'HOP_BONUS'
     | 'TIC_TAC_TOE'
+    | 'CHESS'
     | CasinoGameId
   >('ARCADE_HUB');
   const [gameState, setGameState] = useState<GameState>('SIGN_IN');
@@ -182,9 +184,16 @@ export default function App() {
   const saveData: SaveData = activeProfile?.data ?? DEFAULT_SAVE;
 
   useEffect(() => {
-    sfx.muted = saveData.muted;
-    arcadeMusic.sync(Boolean(activeProfile) && saveData.musicEnabled, saveData.muted);
-  }, [activeProfile, saveData.muted, saveData.musicEnabled]);
+    if (activeView === 'HOP_BONUS') return;
+    if (activeView === 'HOP_AND_KEY') {
+      sfx.muted = saveData.muted;
+      arcadeMusic.sync(Boolean(activeProfile) && saveData.musicEnabled, saveData.muted);
+    } else {
+      const arcadePrefs = loadArcadeSettings();
+      sfx.muted = arcadePrefs.muted;
+      arcadeMusic.sync(false, arcadePrefs.muted);
+    }
+  }, [activeView, activeProfile, saveData.muted, saveData.musicEnabled]);
 
   useEffect(() => {
     const unlock = () => {
@@ -507,18 +516,29 @@ export default function App() {
     setActiveView('TIC_TAC_TOE');
   }, []);
 
+  const handleOpenChess = useCallback(() => {
+    setGamesPage(2);
+    setActiveView('CHESS');
+  }, []);
+
   const handleOpenCasinoGame = useCallback((game: CasinoGameId) => {
     setHubTab('casino');
     setActiveView(game);
   }, []);
 
   const handleBackToArcade = useCallback(() => {
+    const arcadePrefs = loadArcadeSettings();
+    arcadeMusic.sync(false, arcadePrefs.muted);
+    sfx.muted = arcadePrefs.muted;
     setLv95PwOpen(false);
     setHubTab('games');
     setActiveView('ARCADE_HUB');
   }, []);
 
   const handleBackToCasino = useCallback(() => {
+    const arcadePrefs = loadArcadeSettings();
+    arcadeMusic.sync(false, arcadePrefs.muted);
+    sfx.muted = arcadePrefs.muted;
     setHubTab('casino');
     setActiveView('ARCADE_HUB');
   }, []);
@@ -537,6 +557,7 @@ export default function App() {
         onPlayWordfind={handleOpenWordfind}
         onPlayHopBonus={handleOpenHopBonus}
         onPlayTicTacToe={handleOpenTicTacToe}
+        onPlayChess={handleOpenChess}
         onPlayCasinoGame={handleOpenCasinoGame}
       />
     );
@@ -564,6 +585,10 @@ export default function App() {
 
   if (activeView === 'TIC_TAC_TOE') {
     return <TicTacToeGame onBackToArcade={handleBackToArcade} />;
+  }
+
+  if (activeView === 'CHESS') {
+    return <ChessGame onBackToArcade={handleBackToArcade} />;
   }
 
   if (activeView === 'ROULETTE') {
