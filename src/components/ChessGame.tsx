@@ -17,8 +17,9 @@ import {
   ChessState,
   createInitialChessState,
   evaluateChessStatus,
-  getCapturedPieces,
+  getCapturedFromState,
   getLegalMovesFromSquare,
+  getMoveBlockReason,
   pickChessBotMove,
   PromotionType,
   Square,
@@ -40,6 +41,12 @@ interface ChessScore {
 
 const SCORE_KEY = 'the_arcade_chess_score_v1';
 const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+const PROMO_NAMES: Record<PromotionType, string> = {
+  q: 'Queen',
+  r: 'Rook',
+  b: 'Bishop',
+  n: 'Knight',
+};
 
 function loadScore(): ChessScore {
   try {
@@ -77,6 +84,8 @@ export function ChessGame({ onBackToArcade }: ChessGameProps) {
   const [snapshots, setSnapshots] = useState<ChessState[]>([]);
   const [selectedSquare, setSelectedSquare] = useState<Square | null>(null);
   const [pendingPromotion, setPendingPromotion] = useState<ChessMove[] | null>(null);
+  const [moveHint, setMoveHint] = useState<string | null>(null);
+  const [hintAttacker, setHintAttacker] = useState<Square | null>(null);
   const [score, setScore] = useState<ChessScore>(() => loadScore());
 
   const roundRecordedRef = useRef(false);
@@ -87,7 +96,7 @@ export function ChessGame({ onBackToArcade }: ChessGameProps) {
   }, [arcadeSettings.muted]);
 
   const status = useMemo(() => evaluateChessStatus(gameState), [gameState]);
-  const captured = useMemo(() => getCapturedPieces(gameState.board), [gameState.board]);
+  const captured = useMemo(() => getCapturedFromState(gameState), [gameState]);
 
   const botColor: ChessColor = humanColor === 'w' ? 'b' : 'w';
   const isBotTurn =
@@ -140,6 +149,13 @@ export function ChessGame({ onBackToArcade }: ChessGameProps) {
     setGameState(nextState);
     setSelectedSquare(null);
     setPendingPromotion(null);
+    setHintAttacker(null);
+    if (move.promotion) {
+      const teamLabel = move.piece.color === 'w' ? 'White' : 'Black';
+      setMoveHint(`${teamLabel} pawn promoted to a ${teamLabel} ${PROMO_NAMES[move.promotion]}.`);
+    } else {
+      setMoveHint(null);
+    }
   }, []);
 
   // Bot automatic move with natural thinking delay
@@ -160,6 +176,8 @@ export function ChessGame({ onBackToArcade }: ChessGameProps) {
     setSnapshots([]);
     setSelectedSquare(null);
     setPendingPromotion(null);
+    setMoveHint(null);
+    setHintAttacker(null);
     roundRecordedRef.current = false;
     if (typeof nextFlipped === 'boolean') setFlipped(nextFlipped);
   }, []);
@@ -181,6 +199,8 @@ export function ChessGame({ onBackToArcade }: ChessGameProps) {
     }
     setSelectedSquare(null);
     setPendingPromotion(null);
+    setMoveHint(null);
+    setHintAttacker(null);
   }, [snapshots, pendingPromotion, mode, gameState.turn, humanColor]);
 
   const handleSquareClick = (row: number, col: number) => {
@@ -202,10 +222,43 @@ export function ChessGame({ onBackToArcade }: ChessGameProps) {
         return;
       }
 
+      // Allow castling by clicking King then own Rook on that side
+      const selectedPiece = gameState.board[selectedSquare.row][selectedSquare.col];
+      if (
+        selectedPiece?.type === 'k' &&
+        clickedPiece?.type === 'r' &&
+        clickedPiece.color === gameState.turn &&
+        selectedSquare.row === row
+      ) {
+        const castleMove =
+          col === 7
+            ? legalMovesForSelected.find((m) => m.isCastleKing)
+            : col === 0
+            ? legalMovesForSelected.find((m) => m.isCastleQueen)
+            : undefined;
+        if (castleMove) {
+          commitMove(castleMove, gameState);
+          return;
+        }
+      }
+
       // Clicking the same square again deselects
       if (selectedSquare.row === row && selectedSquare.col === col) {
         setSelectedSquare(null);
+        setMoveHint(null);
+        setHintAttacker(null);
         return;
+      }
+
+      // Explain why an attempted move is blocked (pin, check, castling, pawn rule)
+      if (!clickedPiece || clickedPiece.color !== gameState.turn) {
+        const explanation = getMoveBlockReason(gameState, selectedSquare, { row, col });
+        if (explanation) {
+          sfx.chipClick();
+          setMoveHint(explanation.reason);
+          setHintAttacker(explanation.attacker ?? null);
+          return;
+        }
       }
     }
 
@@ -213,8 +266,12 @@ export function ChessGame({ onBackToArcade }: ChessGameProps) {
     if (clickedPiece && clickedPiece.color === gameState.turn) {
       sfx.chipClick();
       setSelectedSquare({ row, col });
+      setMoveHint(null);
+      setHintAttacker(null);
     } else {
       setSelectedSquare(null);
+      setMoveHint(null);
+      setHintAttacker(null);
     }
   };
 
@@ -368,6 +425,8 @@ export function ChessGame({ onBackToArcade }: ChessGameProps) {
                   status.inCheck &&
                   piece?.type === 'k' &&
                   piece.color === gameState.turn;
+                const isHintAttacker =
+                  hintAttacker?.row === r && hintAttacker?.col === c;
 
                 let bg = isCasino
                   ? isLight
@@ -391,6 +450,9 @@ export function ChessGame({ onBackToArcade }: ChessGameProps) {
                 }
                 if (isKingChecked) {
                   bg = 'bg-[#B9382C]';
+                }
+                if (isHintAttacker) {
+                  bg = 'bg-[#C4512D]';
                 }
 
                 const showRank = cIdx === 0;
@@ -464,45 +526,60 @@ export function ChessGame({ onBackToArcade }: ChessGameProps) {
             )}
 
             {/* Promotion Picker Overlay */}
-            {pendingPromotion && (
-              <div
-                className="absolute inset-0 z-30 bg-slate-950/65 flex items-center justify-center p-4"
-                role="dialog"
-                aria-modal="true"
-                aria-label="Promote pawn"
-              >
+            {pendingPromotion && (() => {
+              const promoColor = pendingPromotion[0].piece.color;
+              const promoColorLabel = promoColor === 'w' ? 'White' : 'Black';
+              return (
                 <div
-                  className={`p-4 border-2 flex flex-col items-center gap-3 ${
-                    isCasino
-                      ? 'bg-[#1A0F0A] border-[#C8A14B] text-[#FAF3E0]'
-                      : 'bg-white border-[#DDD6CA] rounded-xl text-[#1F2421] shadow-xl'
-                  }`}
+                  className="absolute inset-0 z-30 bg-slate-950/65 flex items-center justify-center p-4"
+                  role="dialog"
+                  aria-modal="true"
+                  aria-label={`Promote ${promoColorLabel} pawn`}
                 >
-                  <span className="text-sm font-semibold">Promote Pawn</span>
-                  <div className="flex items-center gap-2">
-                    {promoChoices.map(({ type, label }) => {
-                      const move = pendingPromotion.find((m) => m.promotion === type);
-                      if (!move) return null;
-                      return (
-                        <button
-                          key={type}
-                          type="button"
-                          onClick={() => commitMove(move, gameState)}
-                          aria-label={`Promote to ${label}`}
-                          className={`w-14 h-14 p-1.5 border flex items-center justify-center transition-colors cursor-pointer ${
-                            isCasino
-                              ? 'rounded-sm border-[#C8A14B]/55 bg-[#28160F] hover:bg-[#3A2116]'
-                              : 'rounded-lg border-[#DDD6CA] bg-[#FAF8F4] hover:bg-[#E8F3F1]'
-                          }`}
-                        >
-                          <ChessPieceIcon color={gameState.turn} type={type} />
-                        </button>
-                      );
-                    })}
+                  <div
+                    className={`p-4 border-2 flex flex-col items-center gap-3 ${
+                      isCasino
+                        ? 'bg-[#1A0F0A] border-[#C8A14B] text-[#FAF3E0]'
+                        : 'bg-white border-[#DDD6CA] rounded-xl text-[#1F2421] shadow-xl'
+                    }`}
+                  >
+                    <div className="text-center">
+                      <span className="text-sm font-semibold block">
+                        Promote {promoColorLabel} Pawn
+                      </span>
+                      <span
+                        className={`text-xs ${
+                          isCasino ? 'text-[#D8C59B]' : 'text-[#5E6660]'
+                        }`}
+                      >
+                        Pick a {promoColorLabel.toLowerCase()} piece for your team
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {promoChoices.map(({ type, label }) => {
+                        const move = pendingPromotion.find((m) => m.promotion === type);
+                        if (!move) return null;
+                        return (
+                          <button
+                            key={type}
+                            type="button"
+                            onClick={() => commitMove(move, gameState)}
+                            aria-label={`Promote to ${promoColorLabel} ${label}`}
+                            className={`w-14 h-14 p-1.5 border flex items-center justify-center transition-colors cursor-pointer ${
+                              isCasino
+                                ? 'rounded-sm border-[#C8A14B] bg-[#C8B28E] hover:bg-[#D8C4A3]'
+                                : 'rounded-lg border-[#C8C0B2] bg-[#E5DFD3] hover:bg-[#D5E6E2]'
+                            }`}
+                          >
+                            <ChessPieceIcon color={promoColor} type={type} />
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
                 </div>
-              </div>
-            )}
+              );
+            })()}
           </div>
 
           {/* Bottom Player Captured Bar */}
@@ -531,7 +608,7 @@ export function ChessGame({ onBackToArcade }: ChessGameProps) {
         <div className="w-full max-w-[540px] lg:max-w-[320px] flex flex-col gap-4 shrink-0">
           {/* Status Banner */}
           <div
-            className={`px-4 py-3 border text-center text-sm font-semibold ${
+            className={`px-4 py-3 border text-center flex flex-col gap-1 ${
               status.inCheck && !status.isCheckmate
                 ? 'border-[#B9382C] bg-[#7A1E18] text-[#FAF3E0]'
                 : isCasino
@@ -539,7 +616,20 @@ export function ChessGame({ onBackToArcade }: ChessGameProps) {
                 : 'border-[#DDD6CA] bg-white rounded-xl text-[#1F2421]'
             }`}
           >
-            {statusText}
+            <span className="text-sm font-semibold">{statusText}</span>
+            {moveHint && (
+              <span
+                className={`text-xs font-medium ${
+                  status.inCheck && !status.isCheckmate
+                    ? 'text-[#FDE68A]'
+                    : isCasino
+                    ? 'text-[#FAF3E0]'
+                    : 'text-[#2D6A65]'
+                }`}
+              >
+                {moveHint}
+              </span>
+            )}
           </div>
 
           {/* Settings Card */}

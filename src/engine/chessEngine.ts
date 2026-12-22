@@ -42,6 +42,8 @@ export interface ChessState {
   fullMoveNumber: number;
   lastMove: ChessMove | null;
   history: { san: string; color: ChessColor; from: Square; to: Square }[];
+  capturedByWhite: PieceType[];
+  capturedByBlack: PieceType[];
   positionCounts: Record<string, number>;
 }
 
@@ -134,6 +136,8 @@ export function createInitialChessState(): ChessState {
     fullMoveNumber: 1,
     lastMove: null,
     history: [],
+    capturedByWhite: [],
+    capturedByBlack: [],
     positionCounts: { [key]: 1 },
   };
 }
@@ -231,10 +235,186 @@ export function isSquareAttacked(board: Board, target: Square, byColor: ChessCol
   return false;
 }
 
+export function findAttackingSquare(
+  board: Board,
+  target: Square,
+  byColor: ChessColor
+): Square | null {
+  const { row: tr, col: tc } = target;
+
+  // Pawn attacks
+  const pawnDir = byColor === 'w' ? 1 : -1;
+  const pr = tr + pawnDir;
+  for (const dc of [-1, 1]) {
+    if (inBounds(pr, tc + dc)) {
+      const p = board[pr][tc + dc];
+      if (p && p.color === byColor && p.type === 'p') {
+        return { row: pr, col: tc + dc };
+      }
+    }
+  }
+
+  // Knight attacks
+  const knightOffsets = [
+    [-2, -1], [-2, 1], [-1, -2], [-1, 2],
+    [1, -2], [1, 2], [2, -1], [2, 1],
+  ];
+  for (const [dr, dc] of knightOffsets) {
+    const nr = tr + dr;
+    const nc = tc + dc;
+    if (inBounds(nr, nc)) {
+      const p = board[nr][nc];
+      if (p && p.color === byColor && p.type === 'n') {
+        return { row: nr, col: nc };
+      }
+    }
+  }
+
+  // Diagonal rays (bishop / queen)
+  const diagDirs = [[-1, -1], [-1, 1], [1, -1], [1, 1]];
+  for (const [dr, dc] of diagDirs) {
+    let r = tr + dr;
+    let c = tc + dc;
+    while (inBounds(r, c)) {
+      const p = board[r][c];
+      if (p) {
+        if (p.color === byColor && (p.type === 'b' || p.type === 'q')) {
+          return { row: r, col: c };
+        }
+        break;
+      }
+      r += dr;
+      c += dc;
+    }
+  }
+
+  // Straight rays (rook / queen)
+  const orthoDirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+  for (const [dr, dc] of orthoDirs) {
+    let r = tr + dr;
+    let c = tc + dc;
+    while (inBounds(r, c)) {
+      const p = board[r][c];
+      if (p) {
+        if (p.color === byColor && (p.type === 'r' || p.type === 'q')) {
+          return { row: r, col: c };
+        }
+        break;
+      }
+      r += dr;
+      c += dc;
+    }
+  }
+
+  // King attacks
+  for (let dr = -1; dr <= 1; dr++) {
+    for (let dc = -1; dc <= 1; dc++) {
+      if (dr === 0 && dc === 0) continue;
+      const kr = tr + dr;
+      const kc = tc + dc;
+      if (inBounds(kr, kc)) {
+        const p = board[kr][kc];
+        if (p && p.color === byColor && p.type === 'k') {
+          return { row: kr, col: kc };
+        }
+      }
+    }
+  }
+
+  return null;
+}
+
 export function isInCheck(board: Board, color: ChessColor): boolean {
   const king = findKing(board, color);
   if (!king) return false;
   return isSquareAttacked(board, king, opponent(color));
+}
+
+export interface MoveBlockExplanation {
+  reason: string;
+  attacker?: Square;
+}
+
+export function getMoveBlockReason(
+  state: ChessState,
+  from: Square,
+  to: Square
+): MoveBlockExplanation | null {
+  const piece = state.board[from.row][from.col];
+  if (!piece || piece.color !== state.turn) return null;
+
+  const pseudo = generatePseudoMoves(state, state.turn).filter(
+    (m) => m.from.row === from.row && m.from.col === from.col
+  );
+  const matchedPseudo = pseudo.find((m) => m.to.row === to.row && m.to.col === to.col);
+
+  if (matchedPseudo) {
+    const nextBoard = applyMoveToBoard(state.board, matchedPseudo);
+    const king = findKing(nextBoard, state.turn);
+    if (king) {
+      const attacker = findAttackingSquare(nextBoard, king, opponent(state.turn)) ?? undefined;
+      if (isInCheck(state.board, state.turn)) {
+        return {
+          reason: 'Your King is in check — block, capture, or move the King.',
+          attacker,
+        };
+      }
+      return {
+        reason:
+          piece.type === 'k'
+            ? 'Your King cannot move into check.'
+            : 'Pinned — moving there exposes your King to check.',
+        attacker,
+      };
+    }
+  }
+
+  // Helpful feedback for common castling & pawn direction rules
+  const target = state.board[to.row][to.col];
+  if (piece.type === 'k' && Math.abs(to.col - from.col) === 2 && to.row === from.row) {
+    if (isInCheck(state.board, state.turn)) {
+      const king = findKing(state.board, state.turn);
+      const attacker = king
+        ? findAttackingSquare(state.board, king, opponent(state.turn)) ?? undefined
+        : undefined;
+      return { reason: 'You cannot castle while in check.', attacker };
+    }
+    const isKingSide = to.col > from.col;
+    const canRight =
+      state.turn === 'w'
+        ? isKingSide
+          ? state.castling.wK
+          : state.castling.wQ
+        : isKingSide
+        ? state.castling.bK
+        : state.castling.bQ;
+    if (!canRight) {
+      return { reason: 'Castling is no longer available on that side.' };
+    }
+    const passCol = isKingSide ? 5 : 3;
+    const attacker = findAttackingSquare(
+      state.board,
+      { row: from.row, col: passCol },
+      opponent(state.turn)
+    );
+    if (attacker) {
+      return { reason: 'Cannot castle through an attacked square.', attacker };
+    }
+  }
+
+  if (piece.type === 'p') {
+    const dir = piece.color === 'w' ? -1 : 1;
+    const dr = to.row - from.row;
+    const dc = to.col - from.col;
+    if (dr === dir && dc === 0 && target && target.color !== piece.color) {
+      return { reason: 'Pawns capture diagonally, not straight ahead.' };
+    }
+    if (dr === -dir && Math.abs(dc) <= 1) {
+      return { reason: 'Pawns can only move forward.' };
+    }
+  }
+
+  return null;
 }
 
 function generatePseudoMoves(state: ChessState, color: ChessColor): ChessMove[] {
@@ -538,6 +718,19 @@ export function applyMove(state: ChessState, move: ChessMove): ChessState {
   const allLegal = getLegalMoves(state, state.turn);
   let san = buildSan(state, move, allLegal, nextBoard);
 
+  const capturedOrder: Record<PieceType, number> = { q: 0, r: 1, b: 2, n: 3, p: 4, k: 5 };
+  const capturedByWhite = [...state.capturedByWhite];
+  const capturedByBlack = [...state.capturedByBlack];
+  if (move.captured) {
+    if (state.turn === 'w') {
+      capturedByWhite.push(move.captured.type);
+      capturedByWhite.sort((a, b) => capturedOrder[a] - capturedOrder[b]);
+    } else {
+      capturedByBlack.push(move.captured.type);
+      capturedByBlack.sort((a, b) => capturedOrder[a] - capturedOrder[b]);
+    }
+  }
+
   const tentativeState: ChessState = {
     board: nextBoard,
     turn: nextTurn,
@@ -547,6 +740,8 @@ export function applyMove(state: ChessState, move: ChessMove): ChessState {
     fullMoveNumber,
     lastMove: null,
     history: state.history,
+    capturedByWhite,
+    capturedByBlack,
     positionCounts,
   };
 
@@ -708,6 +903,28 @@ export function getCapturedPieces(board: Board): {
   return {
     capturedByWhite,
     capturedByBlack,
+    advantage: whiteMat - blackMat,
+  };
+}
+
+export function getCapturedFromState(state: ChessState): {
+  capturedByWhite: PieceType[];
+  capturedByBlack: PieceType[];
+  advantage: number;
+} {
+  let whiteMat = 0;
+  let blackMat = 0;
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      const p = state.board[r][c];
+      if (!p) continue;
+      if (p.color === 'w') whiteMat += PIECE_VALUES[p.type];
+      else blackMat += PIECE_VALUES[p.type];
+    }
+  }
+  return {
+    capturedByWhite: state.capturedByWhite,
+    capturedByBlack: state.capturedByBlack,
     advantage: whiteMat - blackMat,
   };
 }
