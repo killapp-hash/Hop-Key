@@ -515,7 +515,7 @@ const LEVELS_1_40: LevelDef[] = [
   {
     id: 16,
     world: 2,
-    name: 'Elevator Shaft',
+    name: 'Lift Shaft',
     hint: 'Use the vertical lift to reach the upper canyon ledges.',
     grid: [
       '########################',
@@ -999,7 +999,7 @@ const LEVELS_1_40: LevelDef[] = [
   {
     id: 35,
     world: 4,
-    name: 'Keep Elevators',
+    name: 'Keep Lifts',
     hint: 'Ride the paired keep lifts while dodging ceiling spikes.',
     grid: [
       '########################',

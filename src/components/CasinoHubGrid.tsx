@@ -322,7 +322,7 @@ export function CasinoHubGrid({
                 : 'font-google-sans font-semibold text-[#1F2421]'
             }`}
           >
-            Casino Parlor
+            Casino Parlour
           </h1>
           <p className={`text-xs ${isCasino ? 'text-[#D8C59B]' : 'text-[#5E6660]'}`}>
             Six classic table &amp; floor games sharing one chip bankroll

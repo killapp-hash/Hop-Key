@@ -616,7 +616,7 @@ export const LEVELS_41_80: LevelDef[] = [
     id: 65,
     world: 7,
     name: 'Storm Stride',
-    hint: 'Stay steady on frosty cloud pads and ride the vertical sky elevator.',
+    hint: 'Stay steady on frosty cloud pads and ride the vertical sky lift.',
     grid: [
       '########################',
       '#......................#',

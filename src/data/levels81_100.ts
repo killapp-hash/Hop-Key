@@ -86,7 +86,7 @@ export const LEVELS_81_100: LevelDef[] = [
   {
     id: 84,
     world: 9,
-    name: 'Neon Elevator',
+    name: 'Neon Lift',
     hint: 'Ride the diagonal lifts on both sides and time the wall-to-wall laser.',
     grid: [
       '########################',

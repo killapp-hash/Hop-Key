@@ -34,6 +34,7 @@ import {
   SEAGULL_PALETTE,
 } from '../engine/seagullArt';
 import {
+  APP_VERSION,
   ArcadeSettings,
   ArcadeTheme,
   DEFAULT_ARCADE_BG,
@@ -61,7 +62,7 @@ const BG_COLOR_PRESETS = [
   { label: 'Arcade Midnight', hex: '#11162B' },
   { label: 'Casino Felt', hex: '#0B3B28' },
   { label: 'Burgundy Velvet', hex: '#3B0D16' },
-  { label: 'Mahogany Parlor', hex: '#24140D' },
+  { label: 'Mahogany Parlour', hex: '#24140D' },
 ];
 
 interface ArcadeHubProps {
@@ -886,7 +887,7 @@ export function ArcadeHub({
                     : 'font-google-sans text-[#1F2421]'
                 }`}
               >
-                {isCasino ? '♠ Parlor Settings' : 'Settings'}
+                {isCasino ? '♠ Parlour Settings' : 'Settings'}
               </h2>
               <button
                 type="button"
@@ -1231,10 +1232,17 @@ export function ArcadeHub({
             </div>
 
             <div
-              className={`pt-4 border-t flex justify-end ${
+              className={`pt-4 border-t flex items-center justify-between gap-4 ${
                 isCasino ? 'border-[#5D431E]' : 'border-[#E6E0D6]'
               }`}
             >
+              <span
+                className={`text-xs tabular-nums ${
+                  isCasino ? 'text-[#C8B898]' : 'text-[#5E6660]'
+                }`}
+              >
+                Version {APP_VERSION}
+              </span>
               <button
                 type="button"
                 onClick={() => setSettingsOpen(false)}

@@ -10,6 +10,9 @@ export interface ArcadeSettings {
   gamesLayout: GamesLayoutMode;
 }
 
+// Update manually when releasing a new version
+export const APP_VERSION = 'V 1.1';
+
 export const DEFAULT_ARCADE_BG = '#F6F4EF';
 export const DEFAULT_CASINO_BG = '#0B3B28';
 

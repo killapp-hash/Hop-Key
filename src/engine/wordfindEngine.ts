@@ -40,7 +40,7 @@ export const WORDFIND_THEMES: WordfindTheme[] = [
     id: 'ocean',
     label: 'Ocean & Coast',
     words: [
-      'HARBOR', 'CORAL', 'ISLAND', 'SEAGULL', 'CURRENT', 'ANCHOR',
+      'HARBOUR', 'CORAL', 'ISLAND', 'SEAGULL', 'CURRENT', 'ANCHOR',
       'BEACH', 'TIDE', 'SHELL', 'REEF', 'MARINA', 'OCEAN',
       'LIGHTHOUSE', 'KELP', 'WAVE', 'BOAT',
     ],
@@ -59,7 +59,7 @@ export const WORDFIND_THEMES: WordfindTheme[] = [
     label: 'Travel',
     words: [
       'PASSPORT', 'RAILWAY', 'STATION', 'COMPASS', 'AVENUE', 'BRIDGE',
-      'AIRPORT', 'HARBOR', 'TRAM', 'SUBWAY', 'HOTEL', 'TICKET',
+      'AIRPORT', 'HARBOUR', 'TRAM', 'SUBWAY', 'HOTEL', 'TICKET',
       'MAP', 'PLAZA', 'ROUTE', 'FERRY',
     ],
   },

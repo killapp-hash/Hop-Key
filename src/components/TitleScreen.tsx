@@ -507,7 +507,7 @@ export function TitleScreen({
               }`}
             >
               <RotateCcw className="w-3 h-3" />
-              <span>Reset Colors</span>
+              <span>Reset Colours</span>
             </button>
           </div>
 
@@ -542,7 +542,7 @@ export function TitleScreen({
                   ? 'border-white/60 text-slate-900'
                   : 'border-slate-300 text-slate-700'
               }`}
-              title="Pick custom page background color"
+              title="Pick custom page background colour"
             >
               <input
                 type="color"
@@ -550,7 +550,7 @@ export function TitleScreen({
                 onChange={(e) => onChangeBgColor(e.target.value)}
                 className="w-4 h-4 border-0 p-0 bg-transparent cursor-pointer"
               />
-              <span>Page Color</span>
+              <span>Page Colour</span>
             </label>
 
             <label
@@ -562,7 +562,7 @@ export function TitleScreen({
                   ? 'border-white/60 text-slate-900'
                   : 'border-slate-300 text-slate-700'
               }`}
-              title="Customize Select Character box color"
+              title="Customise Select Character box colour"
             >
               <input
                 type="color"
@@ -582,7 +582,7 @@ export function TitleScreen({
                   ? 'border-white/60 text-slate-900'
                   : 'border-slate-300 text-slate-700'
               }`}
-              title="Customize Select Level box color"
+              title="Customise Select Level box colour"
             >
               <input
                 type="color"
@@ -602,7 +602,7 @@ export function TitleScreen({
                   ? 'border-white/60 text-slate-900'
                   : 'border-slate-300 text-slate-700'
               }`}
-              title="Customize Background box color"
+              title="Customise Background box colour"
             >
               <input
                 type="color"
