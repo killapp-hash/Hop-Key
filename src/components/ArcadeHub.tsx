@@ -4,6 +4,7 @@ import {
   ChevronLeft,
   ChevronRight,
   LayoutGrid,
+  Music,
   Palette,
   RotateCcw,
   Smartphone,
@@ -13,6 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { calmMusic } from '../audio/calmMusic';
 import { sfx } from '../audio/sfx';
 import {
   DEFAULT_CASINO_BANKROLL,
@@ -152,6 +154,10 @@ export function ArcadeHub({
       const next = { ...prev, ...patch };
       saveArcadeSettings(next);
       sfx.muted = next.muted;
+      calmMusic.sync(next.bgMusicEnabled, next.muted);
+      if (next.bgMusicEnabled && !next.muted) {
+        calmMusic.unlockFromGesture();
+      }
       return next;
     });
   };
@@ -1228,6 +1234,55 @@ export function ArcadeHub({
                 }`}
               >
                 {settings.muted ? 'Muted' : 'ON'}
+              </button>
+            </div>
+
+            {/* Calm Background Music Toggle */}
+            <div
+              className={`flex items-center justify-between gap-4 pt-4 border-t ${
+                isCasino ? 'border-[#5D431E]' : 'border-[#E6E0D6]'
+              }`}
+            >
+              <div className="flex items-start gap-3 min-w-0">
+                <div
+                  className={`w-9 h-9 border flex items-center justify-center shrink-0 ${
+                    isCasino
+                      ? 'rounded-sm bg-[#28160F] border-[#5D431E] text-[#E7C665]'
+                      : 'rounded-lg bg-[#FAF8F4] border-[#E3DDD3] text-[#2D6A65]'
+                  }`}
+                >
+                  <Music className="w-4 h-4" />
+                </div>
+                <div className="flex flex-col">
+                  <span
+                    className={`text-sm font-medium ${
+                      isCasino ? 'text-[#FAF3E0]' : 'text-[#1F2421]'
+                    }`}
+                  >
+                    Background Music
+                  </span>
+                  <span className={`text-xs ${isCasino ? 'text-[#C8B898]' : 'text-[#5E6660]'}`}>
+                    Calm ambient music across the arcade
+                  </span>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                role="switch"
+                aria-checked={settings.bgMusicEnabled}
+                onClick={() => updateSettings({ bgMusicEnabled: !settings.bgMusicEnabled })}
+                className={`h-9 px-3.5 border text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  settings.bgMusicEnabled
+                    ? isCasino
+                      ? 'rounded-sm bg-gradient-to-b from-[#E7C665] to-[#B88928] border-[#FCE79C]/60 text-[#1C1008] font-semibold'
+                      : 'rounded-lg bg-[#2D6A65] border-[#2D6A65] text-white'
+                    : isCasino
+                    ? 'rounded-sm bg-[#28160F] border-[#5D431E] text-[#E7D8B9] hover:bg-[#351D13]'
+                    : 'rounded-lg bg-[#FAF8F4] border-[#D8D1C6] text-[#2A302B] hover:bg-[#EFECE6]'
+                }`}
+              >
+                {settings.bgMusicEnabled ? 'ON' : 'OFF'}
               </button>
             </div>
 

@@ -6,12 +6,13 @@ export interface ArcadeSettings {
   touchMode: boolean;
   bgColor: string;
   muted: boolean;
+  bgMusicEnabled: boolean;
   animatedPreviews: boolean;
   gamesLayout: GamesLayoutMode;
 }
 
 // Update manually when releasing a new version
-export const APP_VERSION = 'V 1.1';
+export const APP_VERSION = 'V. 1.2';
 
 export const DEFAULT_ARCADE_BG = '#F6F4EF';
 export const DEFAULT_CASINO_BG = '#0B3B28';
@@ -23,6 +24,7 @@ const DEFAULT_SETTINGS: ArcadeSettings = {
   touchMode: false,
   bgColor: DEFAULT_CASINO_BG,
   muted: false,
+  bgMusicEnabled: true,
   animatedPreviews: true,
   gamesLayout: 'pages',
 };
@@ -51,6 +53,8 @@ export function loadArcadeSettings(): ArcadeSettings {
           ? DEFAULT_CASINO_BG
           : DEFAULT_ARCADE_BG,
       muted: Boolean(parsed.muted),
+      bgMusicEnabled:
+        parsed.bgMusicEnabled !== undefined ? Boolean(parsed.bgMusicEnabled) : true,
       animatedPreviews:
         parsed.animatedPreviews !== undefined ? Boolean(parsed.animatedPreviews) : true,
       gamesLayout,

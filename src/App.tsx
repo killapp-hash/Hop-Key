@@ -1,5 +1,6 @@
 import { Lock } from 'lucide-react';
 import { FormEvent, useCallback, useEffect, useState } from 'react';
+import { calmMusic } from './audio/calmMusic';
 import { arcadeMusic } from './audio/music';
 import { sfx } from './audio/sfx';
 import { ArcadeHub, GamesPage, HubTab } from './components/ArcadeHub';
@@ -184,20 +185,26 @@ export default function App() {
   const saveData: SaveData = activeProfile?.data ?? DEFAULT_SAVE;
 
   useEffect(() => {
-    if (activeView === 'HOP_BONUS') return;
+    if (activeView === 'HOP_BONUS') {
+      calmMusic.sync(false, true);
+      return;
+    }
     if (activeView === 'HOP_AND_KEY') {
+      calmMusic.sync(false, true);
       sfx.muted = saveData.muted;
       arcadeMusic.sync(Boolean(activeProfile) && saveData.musicEnabled, saveData.muted);
     } else {
       const arcadePrefs = loadArcadeSettings();
       sfx.muted = arcadePrefs.muted;
       arcadeMusic.sync(false, arcadePrefs.muted);
+      calmMusic.sync(arcadePrefs.bgMusicEnabled, arcadePrefs.muted);
     }
   }, [activeView, activeProfile, saveData.muted, saveData.musicEnabled]);
 
   useEffect(() => {
     const unlock = () => {
       arcadeMusic.unlockFromGesture();
+      calmMusic.unlockFromGesture();
     };
     window.addEventListener('pointerdown', unlock, { passive: true });
     window.addEventListener('keydown', unlock, { passive: true });
@@ -478,6 +485,7 @@ export default function App() {
 
   const handleOpenHopAndKey = useCallback(() => {
     const arcadePrefs = loadArcadeSettings();
+    calmMusic.sync(false, true);
     if (activeProfileKey) {
       updateActiveSave((prev) => ({
         ...prev,
@@ -507,6 +515,7 @@ export default function App() {
   }, []);
 
   const handleOpenHopBonus = useCallback(() => {
+    calmMusic.sync(false, true);
     setGamesPage(2);
     setActiveView('HOP_BONUS');
   }, []);
@@ -529,6 +538,7 @@ export default function App() {
   const handleBackToArcade = useCallback(() => {
     const arcadePrefs = loadArcadeSettings();
     arcadeMusic.sync(false, arcadePrefs.muted);
+    calmMusic.sync(arcadePrefs.bgMusicEnabled, arcadePrefs.muted);
     sfx.muted = arcadePrefs.muted;
     setLv95PwOpen(false);
     setHubTab('games');
@@ -538,6 +548,7 @@ export default function App() {
   const handleBackToCasino = useCallback(() => {
     const arcadePrefs = loadArcadeSettings();
     arcadeMusic.sync(false, arcadePrefs.muted);
+    calmMusic.sync(arcadePrefs.bgMusicEnabled, arcadePrefs.muted);
     sfx.muted = arcadePrefs.muted;
     setHubTab('casino');
     setActiveView('ARCADE_HUB');
